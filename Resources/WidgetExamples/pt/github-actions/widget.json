@@ -1,0 +1,14 @@
+{
+  "id": "actions-do-repositorio",
+  "name": "Actions do repositório",
+  "view": "web",
+  "icon": "hammer",
+  "entry": "index.html",
+  "panel": "painel.html",
+  "panelWidth": 360,
+  "size": 3,
+  "command": "./execucoes.sh",
+  "interval": 60,
+  "timeout": 20,
+  "network": []
+}

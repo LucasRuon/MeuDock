@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 12px; border-radius: var(--md-radius); background: var(--md-field); }
+  .row small { display: block; color: var(--md-text-secondary); }
+  .row b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .row:first-child b { color: var(--md-accent); font-size: 30px; }
+  p { margin: 4px 0 0; color: var(--md-text-secondary); }
+</style>
+<body>
+<div id="list"></div>
+<p>Edit dates.json in the widget folder to change the dates.</p>
+<script src="dates.js"></script>
+<script>
+  meudock.onData(async () => {
+    const dates = await upcomingDates().catch(() => []);
+    const list = document.getElementById('list');
+    list.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+    list.replaceChildren(...dates.slice(0, 5).map((item) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const text = document.createElement('div');
+      const when = document.createElement('small');
+      when.textContent = item.when.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+      text.append(item.name, when);
+      const days = document.createElement('b');
+      days.textContent = item.days;
+      days.title = dayLabel(item.days);
+      row.append(text, days);
+      return row;
+    }));
+  });
+</script>

@@ -1,0 +1,68 @@
+MeuDock
+
+A dock for macOS that does things.
+Requires macOS 14 or later and a Mac with Apple Silicon.
+
+
+INSTALL
+
+1. Drag MeuDock.app to the Applications folder.
+2. Open MeuDock from Applications.
+
+
+WHY MACOS BLOCKS IT
+
+MeuDock is not notarized by Apple, so macOS refuses to open it the first
+time. Try to open it once, then allow it in:
+
+    System Settings › Privacy & Security › Open Anyway
+
+Or remove the download mark in Terminal and open the app again:
+
+    xattr -dr com.apple.quarantine /Applications/MeuDock.app
+
+
+APPLE'S DOCK
+
+Apple's Dock disappears while MeuDock is running and comes back when you
+quit MeuDock.
+
+If MeuDock freezes, run this in Terminal to bring Apple's Dock back:
+
+    /Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock
+
+
+------------------------------------------------------------------------
+
+Português
+
+Um dock para macOS que faz coisas.
+Precisa do macOS 14 ou mais novo e de um Mac com Apple Silicon.
+
+
+INSTALAÇÃO
+
+1. Arraste o MeuDock.app para a pasta Applications (Aplicativos).
+2. Abra o MeuDock pela pasta Aplicativos.
+
+
+POR QUE O MACOS BLOQUEIA
+
+O MeuDock não é notarizado pela Apple, por isso o macOS se recusa a
+abri-lo na primeira vez. Tente abrir uma vez e depois libere em:
+
+    Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim
+
+Ou retire a marca de download no Terminal e abra o app de novo:
+
+    xattr -dr com.apple.quarantine /Applications/MeuDock.app
+
+
+O DOCK DA APPLE
+
+O Dock da Apple some enquanto o MeuDock está rodando e volta quando você
+encerra o MeuDock.
+
+Se o MeuDock travar, rode isto no Terminal para o Dock da Apple voltar:
+
+    /Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock

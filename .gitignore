@@ -1,0 +1,11 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj/xcuserdata
+.DS_Store
+.fases/
+.loop-parar
+__pycache__/
+# The signing key never belongs in the repository.
+*.p12
+meudock-signing-password.txt

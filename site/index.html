@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title">MeuDock: a dock that does things</title>
+  <meta name="description" content="MeuDock takes the place of Apple's Dock on your Mac and adds widgets, themes and alerts." data-i18n-attr="content:meta_description">
+  <meta name="theme-color" content="#5B1130">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%231B2A6B'/%3E%3Cpath d='M20 44C20 20 26 14 32 14s12 6 12 30z' fill='%23FFC23D'/%3E%3Crect x='10' y='42' width='44' height='10' rx='5' fill='%23FFF6E6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="pt.js" defer></script>
+  <script src="language.js" defer></script>
+  <script src="motion.js" defer></script>
+  <script src="dock.js" defer></script>
+</head>
+<body>
+
+<!-- Own icons, drawn as layers of cut paper. -->
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="app-kite" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#2C3F99"/>
+    <path d="M35 13 50 30 35 53 21 30Z" fill="#000" opacity=".25"/>
+    <path d="M32 9 47 26 32 49 18 26Z" fill="#FFC23D"/>
+    <path d="M32 9 47 26H32ZM32 26 32 49 18 26Z" fill="#D8432A"/>
+    <path d="M32 49c0 6-9 3-10 9" fill="none" stroke="#FFF6E6" stroke-width="2" stroke-linecap="round"/>
+    <path d="M24 52l6 1-3 4Z" fill="#CFE6F2"/>
+  </symbol>
+  <symbol id="app-teapot" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#0B5E4E"/>
+    <g fill="#000" opacity=".25" transform="translate(2.5 3)"><path d="M17 31h30c0 13-6 19-15 19s-15-6-15-19Z"/><rect x="22" y="24" width="20" height="7" rx="3.5"/></g>
+    <path d="M17 31h30c0 13-6 19-15 19s-15-6-15-19Z" fill="#FFF6E6"/>
+    <path d="M18 33C10 31 9 25 7 22h8c1 4 3 6 6 6Z" fill="#FFF6E6"/>
+    <path d="M46 33c11-3 12 12-2 12" fill="none" stroke="#FFF6E6" stroke-width="4" stroke-linecap="round"/>
+    <rect x="22" y="23" width="20" height="8" rx="4" fill="#FFC23D"/>
+    <circle cx="32" cy="19" r="4.5" fill="#D8432A"/>
+    <rect x="21" y="38" width="22" height="4" rx="2" fill="#D8432A"/>
+  </symbol>
+  <symbol id="app-lantern" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#5B1130"/>
+    <ellipse cx="34.5" cy="36" rx="17" ry="18" fill="#000" opacity=".28"/>
+    <ellipse cx="32" cy="33" rx="17" ry="18" fill="#FFC23D"/>
+    <path d="M32 15v36M22 19c-6 9-6 19 0 28M42 19c6 9 6 19 0 28" fill="none" stroke="#D8432A" stroke-width="2.5"/>
+    <rect x="23" y="11" width="18" height="7" rx="3" fill="#FFF6E6"/>
+    <rect x="23" y="48" width="18" height="7" rx="3" fill="#FFF6E6"/>
+    <path d="M32 11V5" stroke="#FFF6E6" stroke-width="2.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="app-sailboat" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#8CC3DE"/>
+    <circle cx="47" cy="16" r="7" fill="#FFC23D"/>
+    <path d="M34 13c10 8 14 18 14 27H34Z" fill="#000" opacity=".2"/>
+    <path d="M31 10c10 8 14 18 14 27H31Z" fill="#FFF6E6"/>
+    <path d="M28 18v19H15c3-8 7-14 13-19Z" fill="#FFF6E6"/>
+    <path d="M13 40h39l-7 11H21Z" fill="#D8432A"/>
+    <path d="M0 50c8-6 14 4 22 0s14-4 21 0 14-5 21-1v0c0 8-7 15-15 15H15C7 64 0 57 0 49Z" fill="#1B2A6B"/>
+  </symbol>
+  <symbol id="app-pinwheel" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#FFF6E6"/>
+    <path d="M32 30v27" stroke="#5B1130" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M32 29V8c10 0 16 8 12 16Z" fill="#D8432A"/>
+    <path d="M32 29h21c0 10-8 16-16 12Z" fill="#FFC23D"/>
+    <path d="M32 29v21c-10 0-16-8-12-16Z" fill="#0B5E4E"/>
+    <path d="M32 29H11c0-10 8-16 16-12Z" fill="#1B2A6B"/>
+    <circle cx="32" cy="29" r="4" fill="#FFF6E6" stroke="#1A1230" stroke-width="2"/>
+  </symbol>
+  <symbol id="cover-sea" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="#1B2A6B"/>
+    <circle cx="55" cy="24" r="13" fill="#FFC23D"/>
+    <path d="M0 48c10-8 20 6 30 0s18-9 28-2 16-3 22-2v36H0Z" fill="#2C8C9C"/>
+    <path d="M0 61c11-6 19 5 30 0s19-6 28 0 15-2 22-2v21H0Z" fill="#CFE6F2"/>
+    <path d="M22 44 34 24l1 20ZM17 46h24l-5 7H22Z" fill="#FFF6E6"/>
+  </symbol>
+  <symbol id="cover-lamp" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="#5B1130"/>
+    <circle cx="40" cy="36" r="22" fill="#FFC23D"/>
+    <path d="M0 58c14-14 27 6 40-2s26-10 40 0v24H0Z" fill="#D8432A"/>
+  </symbol>
+  <symbol id="cover-hills" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="#CFE6F2"/>
+    <circle cx="24" cy="26" r="12" fill="#D8432A"/>
+    <path d="M0 56c18-24 34-2 46-8s22-14 34 2v30H0Z" fill="#0B5E4E"/>
+    <path d="M0 68c20-12 30 6 48-2s22-4 32 0v14H0Z" fill="#1B2A6B"/>
+  </symbol>
+  <symbol id="wx-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="9" fill="#FFC23D"/></symbol>
+  <symbol id="wx-part" viewBox="0 0 32 32"><circle cx="20" cy="12" r="8" fill="#FFC23D"/><path d="M8 27a6 6 0 0 1 1-12 8 8 0 0 1 14 2 5 5 0 0 1 0 10Z" fill="#FFF6E6"/></symbol>
+  <symbol id="wx-cloud" viewBox="0 0 32 32"><path d="M7 26a7 7 0 0 1 1-13 9 9 0 0 1 16 2 6 6 0 0 1 0 11Z" fill="#CFE6F2"/></symbol>
+  <symbol id="wx-rain" viewBox="0 0 32 32"><path d="M7 21a7 7 0 0 1 1-13 9 9 0 0 1 16 2 6 6 0 0 1 0 11Z" fill="#CFE6F2"/><path d="M11 24l-2 5M18 24l-2 5M25 24l-2 5" stroke="#8CC3DE" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5Z" fill="currentColor"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></symbol>
+  <symbol id="ic-prev" viewBox="0 0 24 24"><path d="M19 5 9 12l10 7ZM5 5h3v14H5z" fill="currentColor"/></symbol>
+  <symbol id="ic-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7ZM16 5h3v14h-3z" fill="currentColor"/></symbol>
+  <symbol id="ic-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="2" width="6" height="4" rx="1.5" fill="currentColor"/><path d="M8.5 11h7M8.5 15h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="pet-cat" viewBox="0 0 48 40">
+    <path d="M38 30c9 0 9-14 3-16" fill="none" stroke="#1A1230" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="26" cy="29" rx="14" ry="10" fill="#1A1230"/>
+    <path d="M5 16 7 3l7 7h4l7-7 2 13a11 10 0 0 1-22 0Z" fill="#1A1230"/>
+    <circle cx="12" cy="16" r="2" fill="#FFC23D"/><circle cx="21" cy="16" r="2" fill="#FFC23D"/>
+    <rect x="15" y="34" width="6" height="6" rx="3" fill="#1A1230"/><rect x="30" y="34" width="6" height="6" rx="3" fill="#1A1230"/>
+  </symbol>
+  <symbol id="pet-drone" viewBox="0 0 48 40">
+    <path d="M6 14h14M28 14h14" stroke="#FFF6E6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M13 14v8M35 14v8M13 22h22" stroke="#8CC3DE" stroke-width="3"/>
+    <rect x="17" y="18" width="14" height="12" rx="6" fill="#FFF6E6"/>
+    <circle cx="24" cy="24" r="3.5" fill="#D8432A"/>
+  </symbol>
+  <symbol id="pet-santa" viewBox="0 0 48 40">
+    <path d="M14 40c0-14 4-20 10-20s10 6 10 20Z" fill="#C8303A"/>
+    <rect x="14" y="30" width="20" height="3" fill="#1A1230"/>
+    <circle cx="24" cy="15" r="7" fill="#F4C7A1"/>
+    <path d="M16 17c2 10 14 10 16 0-4 3-12 3-16 0Z" fill="#FFF6E6"/>
+    <path d="M17 11C19 2 29 0 35 8l-4 3Z" fill="#C8303A"/>
+    <rect x="15" y="9" width="18" height="4" rx="2" fill="#FFF6E6"/>
+    <circle cx="36" cy="9" r="3" fill="#FFF6E6"/>
+  </symbol>
+</svg>
+
+<main>
+
+<section id="top" class="hero">
+  <header class="valance">
+    <nav aria-label="Sections" data-i18n-attr="aria-label:nav_label">
+      <a href="#widgets" translate="no">Widgets</a>
+      <a href="#looks" data-i18n="nav_looks">Looks</a>
+      <a href="#agents" data-i18n="nav_agents">Agents</a>
+      <a href="#install" data-i18n="nav_install">Install</a>
+    </nav>
+    <div class="lang needs-js" role="group" aria-label="Language" data-i18n-attr="aria-label:language_label" data-keeps-panel>
+      <button type="button" data-lang="en" aria-label="English" translate="no">EN</button>
+      <span aria-hidden="true">/</span>
+      <button type="button" data-lang="pt" aria-label="Portuguese" data-i18n-attr="aria-label:language_portuguese" translate="no">PT</button>
+    </div>
+  </header>
+
+  <!-- The set: paper flats hung and standing in layers. Nothing in it moves. -->
+  <div class="sky" aria-hidden="true">
+    <svg class="moon" viewBox="0 0 200 400" preserveAspectRatio="xMidYMax meet">
+      <path d="M100 0v300" stroke="#8D9AD0" stroke-width="2"/>
+      <circle cx="108" cy="318" r="76" fill="#0C1540" opacity=".55"/>
+      <circle cx="100" cy="308" r="76" fill="#FFC23D"/>
+      <circle cx="72" cy="288" r="14" fill="#F0A81E"/><circle cx="124" cy="334" r="21" fill="#F0A81E"/><circle cx="128" cy="276" r="8" fill="#F0A81E"/>
+    </svg>
+    <svg class="cloud cloud-one" viewBox="0 0 220 200" preserveAspectRatio="xMidYMax meet">
+      <path d="M70 0v150M160 0v146" stroke="#8D9AD0" stroke-width="2"/>
+      <path d="M36 190a28 28 0 0 1 2-56 40 40 0 0 1 72-10 34 34 0 0 1 58 18 24 24 0 0 1 8 48Z" fill="#0C1540" opacity=".4" transform="translate(7 7)"/>
+      <path d="M36 190a28 28 0 0 1 2-56 40 40 0 0 1 72-10 34 34 0 0 1 58 18 24 24 0 0 1 8 48Z" fill="#35489F"/>
+    </svg>
+    <svg class="stars" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet">
+      <g fill="#FFF6E6">
+        <path d="m40 40 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+        <path d="m300 20 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+        <path d="m540 150 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+        <circle cx="180" cy="100" r="3"/><circle cx="420" cy="80" r="3"/><circle cx="470" cy="240" r="2.5"/><circle cx="90" cy="200" r="2.5"/><circle cx="250" cy="180" r="2"/>
+      </g>
+    </svg>
+  </div>
+
+  <svg class="hills" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <filter id="cut" x="-5%" y="-30%" width="110%" height="160%"><feDropShadow dx="0" dy="-6" stdDeviation="7" flood-color="#070C28" flood-opacity=".38"/></filter>
+    </defs>
+    <path filter="url(#cut)" fill="#31459F" d="M0 190C130 100 290 90 430 180S690 70 880 96s220 118 330 90 150-92 230-70v244H0Z"/>
+    <path filter="url(#cut)" fill="#D8432A" d="M0 262c110-66 250-48 360 0s210-22 350-32 200 62 350 50 230-86 380-52v132H0Z"/>
+    <g filter="url(#cut)">
+      <path fill="#0B5E4E" d="m140 180 30 46h-14l26 40H98l26-40h-14Zm60 34 22 34h-10l20 30h-64l20-30h-10Z"/>
+      <path fill="#5B1130" d="M136 262h8v26h-8zM196 270h8v20h-8z"/>
+      <circle cx="1248" cy="196" r="30" fill="#FFC23D"/><circle cx="1296" cy="216" r="22" fill="#0B5E4E"/>
+      <path fill="#5B1130" d="M1244 224h8v44h-8zM1292 236h8v34h-8z"/>
+    </g>
+    <path filter="url(#cut)" fill="#0B5E4E" d="M0 312c190-48 330 24 560 2s330-66 490-20 250 2 390-14v80H0Z"/>
+  </svg>
+
+  <div class="wing wing-left" aria-hidden="true"></div>
+  <div class="wing wing-right" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1>
+      <span class="brand" translate="no">MeuDock</span>
+      <span class="tagline" data-i18n="tagline">A dock that does things.</span>
+    </h1>
+    <p class="lede">
+      <span data-i18n="lede">It takes the place of Apple's Dock and adds widgets, themes and alerts.</span>
+      <span class="needs-js" data-i18n="lede_try">Click a widget on the dock below.</span>
+    </p>
+    <p class="actions">
+      <a class="button button-gold" href="https://github.com/LucasRuon/MeuDock/releases/latest" data-download data-i18n="hero_download">Download</a>
+      <a class="button button-line" href="#install" data-i18n="hero_how">How to install</a>
+    </p>
+  </div>
+
+  <div class="floor" aria-hidden="true"></div>
+
+  <div class="dock" id="dock">
+    <div class="dock-bg" aria-hidden="true"></div>
+    <div class="dock-rim" aria-hidden="true"></div>
+    <i class="probe" aria-hidden="true"></i>
+    <ul class="dock-items" role="list" aria-label="Demonstration dock" data-i18n-attr="aria-label:dock_label">
+      <li class="item app" data-kind="app" data-app="kite">
+        <span class="name" data-i18n="app_kite">Kite</span>
+        <span class="face" aria-hidden="true"><svg class="icon"><use href="#app-kite"/></svg></span>
+      </li>
+      <li class="item app" data-kind="app" data-app="teapot">
+        <span class="name" data-i18n="app_teapot">Teapot</span>
+        <span class="face" aria-hidden="true"><svg class="icon"><use href="#app-teapot"/></svg></span>
+      </li>
+      <li class="item app" data-kind="app" data-app="lantern">
+        <span class="name" data-i18n="app_lantern">Lantern</span>
+        <span class="face" aria-hidden="true"><svg class="icon"><use href="#app-lantern"/></svg></span>
+      </li>
+      <li class="item app app-wide" data-kind="app" data-app="sailboat">
+        <span class="name" data-i18n="app_sailboat">Sailboat</span>
+        <span class="face" aria-hidden="true"><svg class="icon"><use href="#app-sailboat"/></svg></span>
+      </li>
+      <li class="item app app-full" data-kind="app" data-app="pinwheel">
+        <span class="name" data-i18n="app_pinwheel">Pinwheel</span>
+        <span class="face" aria-hidden="true"><svg class="icon"><use href="#app-pinwheel"/></svg></span>
+      </li>
+      <li class="item separator" data-kind="separator" aria-hidden="true"></li>
+      <li class="item widget widget-music" data-kind="widget" data-widget="music">
+        <span class="name" data-i18n="name_music">Now playing</span>
+        <span class="face" aria-hidden="true">
+          <svg class="face-cover"><use href="#cover-sea"/></svg>
+          <span class="face-text"><b class="face-title" translate="no">Cardboard Sea</b><i class="face-sub" translate="no">The Folding Tides</i></span>
+          <svg class="face-state"><use href="#ic-play"/></svg>
+        </span>
+      </li>
+      <li class="item widget widget-calendar" data-kind="widget" data-widget="calendar">
+        <span class="name" data-i18n="name_calendar">Calendar</span>
+        <span class="face" aria-hidden="true">
+          <span class="day-tile"><em data-i18n="day_sat">SAT</em><b translate="no">26</b></span>
+          <span class="face-text"><b data-i18n="event_product">Product meeting</b><i data-i18n="today_ten">Today, 10:00</i><strong class="face-short" translate="no">10:00</strong></span>
+        </span>
+      </li>
+      <li class="item widget widget-weather" data-kind="widget" data-widget="weather">
+        <span class="name" data-i18n="name_weather">Weather</span>
+        <span class="face" aria-hidden="true">
+          <svg class="face-wx"><use href="#wx-part"/></svg>
+          <span class="face-text"><b translate="no">21°</b><i translate="no">Paperton</i></span>
+        </span>
+      </li>
+      <li class="item widget widget-terminal" data-kind="widget" data-widget="terminal">
+        <span class="name" data-i18n="name_terminal">Terminal</span>
+        <span class="face" aria-hidden="true"><span class="face-screen" translate="no"><b>&gt;_</b><i>help</i></span></span>
+      </li>
+      <li class="item widget widget-clipboard" data-kind="widget" data-widget="clipboard">
+        <span class="name" data-i18n="name_clipboard">Clipboard</span>
+        <span class="face" aria-hidden="true">
+          <svg class="face-clip"><use href="#ic-clip"/></svg>
+          <span class="face-text"><b translate="no">#FFC23D</b><i data-i18n="clip_count">4 items</i></span>
+        </span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="panels">
+    <div class="panel panel-music" id="panel-music" data-panel="music" role="dialog" tabindex="-1" aria-label="Now playing" data-i18n-attr="aria-label:name_music" hidden>
+      <div class="panel-body">
+        <div class="panel-content">
+          <div class="player">
+            <svg class="cover" aria-hidden="true"><use href="#cover-sea"/></svg>
+            <div class="player-text">
+              <p class="track-title" translate="no">Cardboard Sea</p>
+              <p class="track-artist" translate="no">The Folding Tides</p>
+            </div>
+          </div>
+          <div class="progress" aria-hidden="true"><i></i></div>
+          <p class="times"><span class="elapsed" translate="no">0:42</span><span class="total" translate="no">3:18</span></p>
+          <div class="controls">
+            <button type="button" data-music="prev" aria-label="Previous track" data-i18n-attr="aria-label:previous_track"><svg aria-hidden="true"><use href="#ic-prev"/></svg></button>
+            <button type="button" data-music="toggle" class="play" data-autofocus>
+              <svg class="when-paused" aria-hidden="true"><use href="#ic-play"/></svg><span class="when-paused sr" data-i18n="play">Play</span>
+              <svg class="when-playing" aria-hidden="true"><use href="#ic-pause"/></svg><span class="when-playing sr" data-i18n="pause">Pause</span>
+            </button>
+            <button type="button" data-music="next" aria-label="Next track" data-i18n-attr="aria-label:next_track"><svg aria-hidden="true"><use href="#ic-next"/></svg></button>
+          </div>
+          <ul class="tracks" hidden>
+            <li data-title="Cardboard Sea" data-artist="The Folding Tides" data-length="198" data-start="42" data-cover="#cover-sea" translate="no"></li>
+            <li data-title="Paper Lantern Waltz" data-artist="Mira and the Props" data-length="164" data-cover="#cover-lamp" translate="no"></li>
+            <li data-title="Green Hill Curtain" data-artist="The Stagehands" data-length="221" data-cover="#cover-hills" translate="no"></li>
+          </ul>
+        </div>
+      </div>
+      <svg class="panel-line" aria-hidden="true"><path/></svg>
+    </div>
+
+    <div class="panel panel-calendar" id="panel-calendar" data-panel="calendar" role="dialog" tabindex="-1" aria-label="Calendar" data-i18n-attr="aria-label:name_calendar" hidden>
+      <div class="panel-body">
+        <div class="panel-content">
+          <div class="calendar">
+            <div class="agenda" aria-live="polite">
+              <div class="agenda-day" data-day="26">
+                <p class="agenda-date" data-i18n="date_26">Saturday, December 26</p>
+                <ul>
+                  <li class="event orange"><b data-i18n="event_product">Product meeting</b><span translate="no">10:00 - 11:00</span></li>
+                  <li class="event blue"><b data-i18n="event_lunch">Lunch with Ana</b><span translate="no">12:30 - 14:00</span></li>
+                  <li class="event orange"><b data-i18n="event_poster">Review the poster</b><span translate="no">16:00 - 16:45</span></li>
+                </ul>
+              </div>
+              <div class="agenda-day" data-day="27" hidden>
+                <p class="agenda-date" data-i18n="date_27">Sunday, December 27</p>
+                <ul><li class="event pink"><b data-i18n="event_birthday">Pedro's birthday</b><span data-i18n="all_day">All day</span></li></ul>
+              </div>
+              <div class="agenda-day" data-day="29" hidden>
+                <p class="agenda-date" data-i18n="date_29">Tuesday, December 29</p>
+                <ul><li class="event blue"><b data-i18n="event_rehearsal">Rehearsal</b><span translate="no">18:00 - 19:30</span></li></ul>
+              </div>
+              <div class="agenda-day" data-day="31" hidden>
+                <p class="agenda-date" data-i18n="date_31">Thursday, December 31</p>
+                <ul><li class="event pink"><b data-i18n="event_dinner">New Year's dinner</b><span translate="no">21:00</span></li></ul>
+              </div>
+              <div class="agenda-day" data-day="free" hidden>
+                <p class="agenda-date"><span data-i18n="date_before">December </span><span class="agenda-number" translate="no"></span><span data-i18n="date_after"></span></p>
+                <p class="agenda-empty" data-i18n="nothing_planned">Nothing planned.</p>
+              </div>
+            </div>
+            <div class="month">
+              <p class="month-name" data-i18n="month">December 2026</p>
+              <div class="weekdays" aria-hidden="true">
+                <span data-i18n="wd_su">S</span><span data-i18n="wd_mo">M</span><span data-i18n="wd_tu">T</span><span data-i18n="wd_we">W</span><span data-i18n="wd_th">T</span><span data-i18n="wd_fr">F</span><span data-i18n="wd_sa">S</span>
+              </div>
+              <div class="days" translate="no"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <svg class="panel-line" aria-hidden="true"><path/></svg>
+    </div>
+
+    <div class="panel panel-weather" id="panel-weather" data-panel="weather" role="dialog" tabindex="-1" aria-label="Weather" data-i18n-attr="aria-label:name_weather" hidden>
+      <div class="panel-body">
+        <div class="panel-content">
+          <div class="weather-now">
+            <svg aria-hidden="true"><use href="#wx-part"/></svg>
+            <p class="temperature" translate="no">21°</p>
+            <div><p class="city" translate="no">Paperton</p><p class="soft" data-i18n="partly_cloudy">Partly cloudy</p></div>
+          </div>
+          <ul class="hours">
+            <li><span translate="no">11:00</span><svg aria-hidden="true"><use href="#wx-part"/></svg><b translate="no">22°</b></li>
+            <li><span translate="no">12:00</span><svg aria-hidden="true"><use href="#wx-sun"/></svg><b translate="no">23°</b></li>
+            <li><span translate="no">13:00</span><svg aria-hidden="true"><use href="#wx-sun"/></svg><b translate="no">24°</b></li>
+            <li><span translate="no">14:00</span><svg aria-hidden="true"><use href="#wx-part"/></svg><b translate="no">23°</b></li>
+            <li><span translate="no">15:00</span><svg aria-hidden="true"><use href="#wx-cloud"/></svg><b translate="no">21°</b></li>
+          </ul>
+          <ul class="forecast">
+            <li><span data-i18n="sunday">Sunday</span><svg aria-hidden="true"><use href="#wx-rain"/></svg><span translate="no">19° / 14°</span></li>
+            <li><span data-i18n="monday">Monday</span><svg aria-hidden="true"><use href="#wx-cloud"/></svg><span translate="no">20° / 13°</span></li>
+            <li><span data-i18n="tuesday">Tuesday</span><svg aria-hidden="true"><use href="#wx-sun"/></svg><span translate="no">25° / 15°</span></li>
+          </ul>
+        </div>
+      </div>
+      <svg class="panel-line" aria-hidden="true"><path/></svg>
+    </div>
+
+    <div class="panel panel-terminal" id="panel-terminal" data-panel="terminal" role="dialog" tabindex="-1" aria-label="Terminal" data-i18n-attr="aria-label:name_terminal" hidden>
+      <div class="panel-body">
+        <div class="panel-content">
+          <p class="panel-title" translate="no">Terminal</p>
+          <div class="term">
+            <div class="term-output" role="log" tabindex="0" aria-label="Output" data-i18n-attr="aria-label:term_output"><p data-i18n="term_hello">A demonstration shell. Type help.</p></div>
+            <form class="term-form" autocomplete="off">
+              <span aria-hidden="true" translate="no">$</span>
+              <input type="text" name="command" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Command" placeholder="help" data-i18n-attr="aria-label:term_command" data-autofocus>
+            </form>
+          </div>
+          <div class="term-source" hidden>
+            <div data-cmd="help">
+              <p><b translate="no">help</b> <span data-i18n="cmd_help">list the commands</span></p>
+              <p><b translate="no">widgets</b> <span data-i18n="cmd_widgets">the widgets on this dock</span></p>
+              <p><b translate="no">themes</b> <span data-i18n="cmd_themes">themes to try on this page</span></p>
+              <p><b translate="no">date</b> <span data-i18n="cmd_date">the day of the demonstration</span></p>
+              <p><b translate="no">clear</b> <span data-i18n="cmd_clear">empty the screen</span></p>
+            </div>
+            <div data-cmd="widgets">
+              <p data-i18n="name_music">Now playing</p><p data-i18n="name_calendar">Calendar</p><p data-i18n="name_weather">Weather</p><p data-i18n="name_terminal">Terminal</p><p data-i18n="name_clipboard">Clipboard</p>
+            </div>
+            <div data-cmd="themes">
+              <p data-i18n="themes_line">Glass, Black, Lumno, Vivid, Café, Christmas, Coast, Neon Rain, Pixel</p>
+            </div>
+            <div data-cmd="date"><p><span data-i18n="date_26">Saturday, December 26</span><span translate="no">, 10:00</span></p></div>
+            <div data-cmd="clear"></div>
+            <div data-cmd="unknown"><p><span data-i18n="cmd_unknown">Command not found:</span> <span class="typed" translate="no"></span></p><p data-i18n="cmd_try">Type help to see the commands.</p></div>
+          </div>
+        </div>
+      </div>
+      <svg class="panel-line" aria-hidden="true"><path/></svg>
+    </div>
+
+    <div class="panel panel-clipboard" id="panel-clipboard" data-panel="clipboard" role="dialog" tabindex="-1" aria-label="Clipboard" data-i18n-attr="aria-label:name_clipboard" hidden>
+      <div class="panel-body">
+        <div class="panel-content">
+          <p class="panel-title" data-i18n="name_clipboard">Clipboard</p>
+          <ul class="clips">
+            <li><button type="button" aria-pressed="false" data-autofocus><span class="clip-value" data-i18n="clip_meet">Meet at the pier at six</span><span class="clip-mark" data-i18n="copied">Copied</span></button></li>
+            <li><button type="button" aria-pressed="false"><span class="swatch" aria-hidden="true"></span><span class="clip-value" translate="no">#FFC23D</span><span class="clip-mark" data-i18n="copied">Copied</span></button></li>
+            <li><button type="button" aria-pressed="false"><span class="clip-value" data-i18n="clip_address">12 Harbor Street, second floor</span><span class="clip-mark" data-i18n="copied">Copied</span></button></li>
+            <li><button type="button" aria-pressed="false"><span class="clip-value" data-i18n="clip_curtain">The curtain opens at eight</span><span class="clip-mark" data-i18n="copied">Copied</span></button></li>
+          </ul>
+        </div>
+      </div>
+      <svg class="panel-line" aria-hidden="true"><path/></svg>
+    </div>
+  </div>
+</section>
+
+<section id="widgets" class="scene scene-gold">
+  <div class="edge edge-scallop" aria-hidden="true"><i></i></div>
+  <div class="wrap widgets-layout">
+    <div class="playbill">
+      <h2 data-i18n="widgets_title">Widgets that do things</h2>
+      <p class="intro" data-i18n="widgets_intro">They show information and act on it without opening another app. The five on the dock above are a taste.</p>
+      <dl>
+        <div><dt data-i18n="cat_time">Time and planning</dt><dd data-i18n="cat_time_list">Clock, weather (Open-Meteo), calendar, reminders, next meeting, timers and focus blocks, water.</dd></div>
+        <div><dt data-i18n="cat_media">Media and sound</dt><dd data-i18n="cat_media_list">Now playing with synced lyrics (LRCLIB), volume and devices, per-app volume and equalizer (macOS 14.2 or later), voice memos.</dd></div>
+        <div><dt data-i18n="cat_search">Search and files</dt><dd data-i18n="cat_search_list">Web search, file search, recent files, file shelf, AirDrop, links.</dd></div>
+        <div><dt data-i18n="cat_tools">Tools</dt><dd data-i18n="cat_tools_list">Clipboard history, terminal, quick note, color picker, screenshots, unit converter, emoji, quick toggles and keyboard lock, keep awake, app switcher, Apple Shortcuts.</dd></div>
+        <div><dt data-i18n="cat_system">System</dt><dd data-i18n="cat_system_list">CPU, memory, network, battery and storage.</dd></div>
+        <div><dt data-i18n="cat_work">Work</dt><dd data-i18n="cat_work_list">Unread mail, contacts, GitHub contributions and GitHub Actions.</dd></div>
+      </dl>
+    </div>
+    <div class="pinned">
+      <figure class="print print-left">
+        <img src="images/en/widgets.webp" data-src-pt="images/pt-BR/widgets.webp" width="1400" height="1106" loading="lazy" alt="The widget gallery in MeuDock Settings, with a preview of each widget" data-i18n-attr="alt:alt_widgets">
+        <figcaption data-i18n="caption_widgets">The widget gallery in Settings.</figcaption>
+      </figure>
+      <figure class="print print-right">
+        <img src="images/en/calendar.webp" data-src-pt="images/pt-BR/calendar.webp" width="1440" height="623" loading="lazy" alt="The calendar panel open above the dock, with the month and the upcoming events" data-i18n-attr="alt:alt_calendar">
+        <figcaption data-i18n="caption_calendar">The calendar panel, open above the dock.</figcaption>
+      </figure>
+    </div>
+    <figure class="print print-wide">
+      <img src="images/en/dock.webp" data-src-pt="images/pt-BR/dock.webp" width="2400" height="246" loading="lazy" alt="The MeuDock dock with app icons and live widgets at the bottom of the screen" data-i18n-attr="alt:alt_dock">
+      <figcaption data-i18n="caption_dock">The dock of the app, with its widgets showing sample data.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="looks" class="scene scene-red">
+  <div class="edge edge-torn" aria-hidden="true"><i></i></div>
+  <div class="wrap">
+    <div class="looks-head">
+      <h2 data-i18n="looks_title">Change the whole look</h2>
+      <p class="intro" data-i18n="looks_intro">Fourteen themes, from the system glass to animated scenes, plus icon packs, pets and dock sets.</p>
+    </div>
+
+    <div class="wardrobe" data-theme="glass">
+      <div class="backdrop" aria-hidden="true">
+        <div class="mock">
+          <svg class="mock-pet mock-cat"><use href="#pet-cat"/></svg>
+          <svg class="mock-pet mock-drone"><use href="#pet-drone"/></svg>
+          <svg class="mock-pet mock-santa"><use href="#pet-santa"/></svg>
+          <div class="mock-dock">
+            <svg><use href="#app-kite"/></svg>
+            <svg><use href="#app-teapot"/></svg>
+            <svg><use href="#app-lantern"/></svg>
+            <svg><use href="#app-sailboat"/></svg>
+            <span class="mock-clock"><b translate="no">10:00</b><i data-i18n="mock_date">Sat, Dec 26</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="swatches needs-js" role="group" aria-label="Theme of the dock in this picture" data-i18n-attr="aria-label:swatches_label">
+        <button type="button" data-theme-choice="glass" aria-pressed="true" data-i18n="theme_glass">Glass</button>
+        <button type="button" data-theme-choice="black" aria-pressed="false" data-i18n="theme_black">Black</button>
+        <button type="button" data-theme-choice="lumno" aria-pressed="false" translate="no">Lumno</button>
+        <button type="button" data-theme-choice="vivid" aria-pressed="false" data-i18n="theme_vivid">Vivid</button>
+        <button type="button" data-theme-choice="cafe" aria-pressed="false" data-i18n="theme_cafe">Café</button>
+        <button type="button" data-theme-choice="christmas" aria-pressed="false" data-i18n="theme_christmas">Christmas</button>
+        <button type="button" data-theme-choice="coast" aria-pressed="false" data-i18n="theme_coast">Coast</button>
+        <button type="button" data-theme-choice="neon" aria-pressed="false" translate="no">Neon Rain</button>
+        <button type="button" data-theme-choice="pixel" aria-pressed="false" translate="no">Pixel</button>
+      </div>
+      <p class="theme-note" aria-live="polite">
+        <span data-for="glass" data-i18n="note_glass">The macOS glass, light or dark like the system.</span>
+        <span data-for="black" data-i18n="note_black">Solid black, no shine or transparency.</span>
+        <span data-for="lumno" data-i18n="note_lumno">Graphite with a thread of amber light on the edge.</span>
+        <span data-for="vivid" data-i18n="note_vivid">Violet, magenta and orange in full color.</span>
+        <span data-for="cafe" data-i18n="note_cafe">Kraft paper, stitching and brown ink.</span>
+        <span data-for="christmas" data-i18n="note_christmas">Pine green, snow on the edge and a gold trim.</span>
+        <span data-for="coast" data-i18n="note_coast">Sky, sea and sand.</span>
+        <span data-for="neon" data-i18n="note_neon">Rainy night with a neon sign.</span>
+        <span data-for="pixel" data-i18n="note_pixel">Stepped corners and 8-bit lettering.</span>
+      </p>
+    </div>
+
+    <div class="looks-layout">
+      <figure class="print print-left">
+        <img src="images/en/themes.webp" data-src-pt="images/pt-BR/themes.webp" width="1400" height="1106" loading="lazy" alt="The theme gallery in MeuDock Settings, with a preview of each dock theme" data-i18n-attr="alt:alt_themes">
+        <figcaption data-i18n="caption_themes">The theme gallery in Settings.</figcaption>
+      </figure>
+      <div class="wardrobe-notes">
+        <h3 data-i18n="sets_title">Dock sets</h3>
+        <p data-i18n="sets_text">Saved groups of apps and widgets, switched with a shortcut. Ready-made sets come for:</p>
+        <ul class="tags">
+          <li data-i18n="set_health">health</li>
+          <li data-i18n="set_work">work</li>
+          <li translate="no">design</li>
+          <li data-i18n="set_development">development</li>
+          <li data-i18n="set_study">study</li>
+          <li data-i18n="set_creators">creators</li>
+          <li data-i18n="set_home">home</li>
+        </ul>
+        <h3 data-i18n="icons_title">Icon packs</h3>
+        <p data-i18n="icons_text">Built-in packs, your own packs and an icon editor.</p>
+        <h3 data-i18n="pets_title">Pets</h3>
+        <p data-i18n="pets_text">A cat, a drone and Santa walk on top of the dock.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="agents" class="scene scene-blue">
+  <div class="edge edge-pinked" aria-hidden="true"><i></i></div>
+  <div class="wrap agents-layout">
+    <figure class="print print-left agents-shot">
+      <img src="images/en/agents.webp" data-src-pt="images/pt-BR/agents.webp" width="1140" height="1169" loading="lazy" alt="The agents panel open above the dock, listing AI agent sessions and their status" data-i18n-attr="alt:alt_agents">
+      <figcaption data-i18n="caption_agents">The agents panel, with sample sessions.</figcaption>
+    </figure>
+    <div class="agents-text">
+      <h2 data-i18n="agents_title">Your agents, GitHub and a terminal</h2>
+      <h3 data-i18n="ai_title">AI agents</h3>
+      <p data-i18n="ai_text">See what each session of Claude Code, Codex, Cursor, Copilot, Gemini and Antigravity is doing, with a notice when it finishes or needs you.</p>
+      <p data-i18n="ai_approve">Approvals from Claude Code and Codex, and questions from Claude Code, can be answered from the dock.</p>
+      <p data-i18n="ai_limits">Usage limits for Claude, Codex, Cursor, Copilot, Grok, Cline, Z.ai, OpenCode and Antigravity, and today's tokens for Claude Code and Codex.</p>
+      <p data-i18n="ai_hooks">Connecting an agent adds hooks to its settings file, next to the ones already there, with a copy made before every change. Disconnecting removes only MeuDock's.</p>
+      <h3 translate="no">GitHub</h3>
+      <p data-i18n="github_text">Your contributions and the runs of GitHub Actions, on the dock.</p>
+      <h3 data-i18n="own_title">Terminal and your own widgets</h3>
+      <p data-i18n="own_text">A terminal opens from the dock. A widget of your own is a folder with a widget.json that runs a command or shows a web page, and your scripts can update it with the meudock command.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="scene scene-sky">
+  <div class="edge edge-wave" aria-hidden="true"><i></i></div>
+  <div class="wrap">
+    <h2 data-i18n="install_title">Install MeuDock</h2>
+    <p class="intro" data-i18n="install_intro">For macOS 14 or newer, on a Mac with Apple Silicon. Two ways in.</p>
+
+    <div class="ticket">
+      <h3 translate="no">Terminal</h3>
+      <p data-i18n="terminal_text">Paste this line. The script downloads the latest release, checks its SHA-256 and its signature, quits a running MeuDock so Apple's Dock comes back, replaces the app and opens it.</p>
+      <div class="command">
+        <pre><code id="command" translate="no">curl -fsSL https://github.com/LucasRuon/MeuDock/releases/latest/download/install.sh | bash</code></pre>
+        <button type="button" class="copy needs-js">
+          <span class="copy-idle" data-i18n="copy">Copy</span>
+          <span class="copy-done" data-i18n="copied">Copied</span>
+          <span class="copy-manual" data-i18n="copy_manual">Press ⌘C</span>
+        </button>
+      </div>
+      <p class="fine" data-i18n="terminal_reset">If the new app is signed differently from the one you have, such as a build you made yourself, the script also resets MeuDock's permissions and tells you.</p>
+    </div>
+
+    <div class="install-layout">
+      <div class="dmg">
+        <h3 translate="no">.dmg</h3>
+        <p data-i18n="dmg_text">Open the disk image and drag MeuDock to the Applications folder. A read me in English and Portuguese comes inside.</p>
+        <p><a id="download" class="button button-dark" href="https://github.com/LucasRuon/MeuDock/releases/latest" data-i18n="dmg_button">Download the .dmg</a></p>
+      </div>
+      <div class="first-launch">
+        <h3 data-i18n="first_title">First launch</h3>
+        <h4 data-i18n="blocked_title">If you used the .dmg</h4>
+        <p data-i18n="blocked_text">MeuDock is not notarized by Apple, so macOS refuses to open it the first time when you download the .dmg with a browser. The Terminal line above removes the download mark and opens the app itself, so it needs none of the next two steps.</p>
+        <h4 data-i18n="anyway_title">Open it anyway</h4>
+        <p data-i18n="anyway_text">Try to open it once, then allow it in:</p>
+        <p class="path" data-i18n="anyway_path">System Settings › Privacy &amp; Security › Open Anyway</p>
+        <h4 data-i18n="xattr_title">Or in Terminal</h4>
+        <p data-i18n="xattr_text">Remove the download mark and open the app again:</p>
+        <pre><code translate="no">xattr -dr com.apple.quarantine /Applications/MeuDock.app</code></pre>
+        <h4 data-i18n="gone_title">Apple's Dock steps aside</h4>
+        <p data-i18n="gone_text">It disappears while MeuDock is running and comes back when you quit MeuDock. On the first launch MeuDock brings in your apps and folders and shows a short tour.</p>
+        <h4 data-i18n="freeze_title">If MeuDock freezes</h4>
+        <p data-i18n="freeze_text">Run this in Terminal to bring Apple's Dock back:</p>
+        <pre><code translate="no">/Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="permissions" class="scene scene-green">
+  <div class="edge edge-scallop" aria-hidden="true"><i></i></div>
+  <div class="wrap">
+    <h2 data-i18n="permissions_title">What it asks for</h2>
+    <p class="intro" data-i18n="permissions_intro">MeuDock asks for a permission only when you use the feature that needs it, or when you press its button in the welcome tour or in Settings › Permissions.</p>
+    <dl class="permissions-list">
+      <div><dt data-i18n="perm_accessibility">Accessibility</dt><dd data-i18n="perm_accessibility_for">Listing, focusing, minimizing and closing windows, keeping maximized windows above the dock, reading badges, the volume and brightness keys and the keyboard lock.</dd></div>
+      <div><dt data-i18n="perm_screen">Screen Recording</dt><dd data-i18n="perm_screen_for">Window images in previews and in the minimize effect, and screenshots.</dd></div>
+      <div><dt data-i18n="perm_input">Input Monitoring</dt><dd data-i18n="perm_input_for">The window switcher, the minimize effect on ⌘M and the brightness indicator.</dd></div>
+      <div><dt data-i18n="perm_calendar">Calendar</dt><dd data-i18n="perm_calendar_for">The calendar and next meeting widgets.</dd></div>
+      <div><dt data-i18n="perm_reminders">Reminders</dt><dd data-i18n="perm_reminders_for">The reminders widget.</dd></div>
+      <div><dt data-i18n="perm_contacts">Contacts</dt><dd data-i18n="perm_contacts_for">The contacts widget.</dd></div>
+      <div><dt data-i18n="perm_microphone">Microphone</dt><dd data-i18n="perm_microphone_for">Recording voice memos.</dd></div>
+      <div><dt data-i18n="perm_audio">System audio recording</dt><dd data-i18n="perm_audio_for">Changing the volume of a single app. Nothing is recorded or sent.</dd></div>
+      <div><dt translate="no">Bluetooth</dt><dd data-i18n="perm_bluetooth_for">Turning Bluetooth on and off in the quick toggles widget.</dd></div>
+      <div><dt data-i18n="perm_automation">Automation (Finder, Mail, Music, Spotify)</dt><dd data-i18n="perm_automation_for">Emptying the Trash, counting unread mail and controlling playback from the dock menu.</dd></div>
+      <div><dt data-i18n="perm_folders">Downloads, Desktop and Documents folders</dt><dd data-i18n="perm_folders_for">Recent files, file search and screenshot history.</dd></div>
+    </dl>
+    <p class="fine" data-i18n="permissions_others">Others may show up: notifications, if you turn on alerts as macOS notifications; access to another app's data, if you pin browser profiles or open a browser's menu in the dock; and Keychain access, if the AI usage widget reads the login another tool saved there.</p>
+
+    <div class="way-back">
+      <h2 data-i18n="back_title">How Apple's Dock comes back</h2>
+      <p class="intro" data-i18n="back_intro">To hide Apple's Dock, MeuDock turns on its auto-hide with a very long delay, after saving your settings. They are restored:</p>
+      <ul class="returns">
+        <li><h3 data-i18n="way_quit">When you quit</h3><p data-i18n="way_quit_text">With Quit and return to Apple's Dock.</p></li>
+        <li><h3 data-i18n="way_signal">On a signal</h3><p data-i18n="way_signal_text">When the process gets SIGTERM, SIGINT or SIGHUP.</p></li>
+        <li><h3 data-i18n="way_watchdog">By a watchdog</h3><p data-i18n="way_watchdog_text">A second process restores it if MeuDock crashes or is force quit.</p></li>
+        <li><h3 data-i18n="way_setting">From Settings</h3><p data-i18n="way_setting_text">When you turn off Hide Apple's Dock.</p></li>
+      </ul>
+      <p data-i18n="back_still">If the Dock still does not come back, run:</p>
+      <pre><code translate="no">/Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="requirements" class="scene scene-wine">
+  <div class="edge edge-drape" aria-hidden="true"><i></i></div>
+  <div class="wrap requirements-layout">
+    <h2 data-i18n="requirements_title">What you need</h2>
+    <p class="requirement" data-i18n="req_macos">macOS 14 or newer</p>
+    <p class="requirement" translate="no">Apple Silicon</p>
+    <p data-i18n="req_note">The interface is in English or Portuguese, following your Mac's language list.</p>
+  </div>
+</section>
+
+</main>
+
+<footer id="footer">
+  <div class="wrap">
+    <p><a href="https://github.com/LucasRuon/MeuDock" data-i18n="footer_repository">MeuDock on GitHub</a></p>
+    <p data-i18n="footer_independent">An independent project inspired by dock apps for macOS, not affiliated with any of them.</p>
+    <p class="fine"><span data-i18n="footer_fonts">Fonts on this page, under the SIL Open Font License:</span>
+      <a href="fonts/OFL-BagelFatOne.txt" translate="no">Bagel Fat One</a>,
+      <a href="fonts/OFL-Onest.txt" translate="no">Onest</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

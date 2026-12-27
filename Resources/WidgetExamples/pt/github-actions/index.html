@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0 8px; box-sizing: border-box; overflow: hidden; }
+  #nome { font-size: calc(12px * var(--md-font-scale)); font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pontos { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  #pontos i { width: 10px; height: 10px; border-radius: 3px; }
+  [data-md-orientation="vertical"] #nome { font-size: 9px; }
+</style>
+<body>
+<span id="nome">Actions</span><div id="pontos"></div>
+<script src="estado.js"></script>
+<script>
+  meudock.onData((data) => {
+    const nome = document.getElementById('nome');
+    const pontos = document.getElementById('pontos');
+    if (!data || data.error) { nome.textContent = 'Configurar'; pontos.replaceChildren(); return; }
+    nome.textContent = data.repo.split('/').pop();
+    pontos.replaceChildren(...data.runs.slice(0, 8).reverse().map((run) => {
+      const ponto = document.createElement('i');
+      ponto.style.background = estado(run).cor;
+      return ponto;
+    }));
+  });
+</script>

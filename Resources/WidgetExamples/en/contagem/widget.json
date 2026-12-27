@@ -1,0 +1,12 @@
+{
+  "id": "contagem",
+  "name": "Countdown",
+  "view": "web",
+  "icon": "hourglass",
+  "entry": "index.html",
+  "panel": "panel.html",
+  "panelWidth": 320,
+  "size": 1,
+  "interval": 3600,
+  "network": []
+}

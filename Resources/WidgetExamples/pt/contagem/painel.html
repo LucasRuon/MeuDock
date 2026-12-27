@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 12px; border-radius: var(--md-radius); background: var(--md-field); }
+  .linha small { display: block; color: var(--md-text-secondary); }
+  .linha b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .linha:first-child b { color: var(--md-accent); font-size: 30px; }
+  p { margin: 4px 0 0; color: var(--md-text-secondary); }
+</style>
+<body>
+<div id="lista"></div>
+<p>Edite datas.json na pasta do widget para mudar as datas.</p>
+<script src="datas.js"></script>
+<script>
+  meudock.onData(async () => {
+    const datas = await proximasDatas().catch(() => []);
+    const lista = document.getElementById('lista');
+    lista.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+    lista.replaceChildren(...datas.slice(0, 5).map((item) => {
+      const linha = document.createElement('div');
+      linha.className = 'linha';
+      const texto = document.createElement('div');
+      const quando = document.createElement('small');
+      quando.textContent = item.quando.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+      texto.append(item.nome, quando);
+      const dias = document.createElement('b');
+      dias.textContent = item.dias;
+      dias.title = rotuloDias(item.dias);
+      linha.append(texto, dias);
+      return linha;
+    }));
+  });
+</script>

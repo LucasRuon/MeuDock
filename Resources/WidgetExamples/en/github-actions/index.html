@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0 8px; box-sizing: border-box; overflow: hidden; }
+  #name { font-size: calc(12px * var(--md-font-scale)); font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  #dots i { width: 10px; height: 10px; border-radius: 3px; }
+  [data-md-orientation="vertical"] #name { font-size: 9px; }
+</style>
+<body>
+<span id="name">Actions</span><div id="dots"></div>
+<script src="state.js"></script>
+<script>
+  meudock.onData((data) => {
+    const name = document.getElementById('name');
+    const dots = document.getElementById('dots');
+    if (!data || data.error) { name.textContent = 'Set up'; dots.replaceChildren(); return; }
+    name.textContent = data.repo.split('/').pop();
+    dots.replaceChildren(...data.runs.slice(0, 8).reverse().map((run) => {
+      const dot = document.createElement('i');
+      dot.style.background = state(run).color;
+      return dot;
+    }));
+  });
+</script>

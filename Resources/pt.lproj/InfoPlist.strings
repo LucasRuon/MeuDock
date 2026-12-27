@@ -1,0 +1,10 @@
+"NSAppleEventsUsageDescription" = "O MeuDock pede ao Finder para esvaziar a Lixeira, lê no Mail quantos e-mails não lidos há na caixa de entrada e controla o Música e o Spotify pelo menu do dock.";
+"NSAudioCaptureUsageDescription" = "O MeuDock muda o volume de um app só: ele captura o som desse app e toca de novo no volume escolhido. Nada é gravado nem enviado.";
+"NSBluetoothAlwaysUsageDescription" = "O MeuDock liga e desliga o Bluetooth pelo widget de atalhos.";
+"NSCalendarsFullAccessUsageDescription" = "O MeuDock mostra seus eventos no widget de calendário e cria os eventos que você adicionar por ele.";
+"NSContactsUsageDescription" = "O MeuDock mostra suas pessoas favoritas do Contatos no widget Contatos, para mandar mensagem, ligar, fazer FaceTime e mandar e-mail.";
+"NSDesktopFolderUsageDescription" = "O MeuDock mostra os arquivos novos da Mesa no widget Arquivos recentes e na busca de arquivos, e as capturas de tela no Histórico de capturas.";
+"NSDocumentsFolderUsageDescription" = "O MeuDock mostra os arquivos novos de Documentos no widget Arquivos recentes e na busca de arquivos, e as capturas de tela no Histórico de capturas.";
+"NSDownloadsFolderUsageDescription" = "O MeuDock mostra os arquivos que chegaram por último em Downloads no widget Arquivos recentes.";
+"NSMicrophoneUsageDescription" = "O MeuDock grava do microfone os memos de voz que você pedir pelo widget Memo de voz.";
+"NSRemindersFullAccessUsageDescription" = "O MeuDock mostra seus lembretes no widget de lembretes, marca os concluídos e cria os que você adicionar por ele.";

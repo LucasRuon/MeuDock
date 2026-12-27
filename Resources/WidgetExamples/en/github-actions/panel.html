@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font-size: 13px; }
+  #list { display: flex; flex-direction: column; gap: 4px; }
+  a, p { display: flex; gap: 10px; align-items: center; margin: 0; padding: 8px 10px; border-radius: var(--md-radius); background: var(--md-field); color: inherit; text-decoration: none; }
+  i { width: 10px; height: 10px; flex: none; border-radius: 50%; }
+  .text { min-width: 0; flex: 1; }
+  .text b, .text small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { color: var(--md-text-secondary); }
+</style>
+<body>
+<div id="list"></div>
+<script src="state.js"></script>
+<script>
+  meudock.onData((data) => {
+    const list = document.getElementById('list');
+    if (!data || data.error) { list.replaceChildren(create('p', (data && data.error) || 'Waiting for the first reading…')); return; }
+    list.replaceChildren(...data.runs.slice(0, 6).map((run) => {
+      const item = document.createElement('a');
+      item.href = run.url;
+      const dot = document.createElement('i');
+      dot.style.background = state(run).color;
+      const text = create('div', '', 'text');
+      text.append(create('b', run.workflowName), create('small', `${run.headBranch} · ${run.displayTitle}`));
+      item.append(dot, text, create('small', state(run).text));
+      return item;
+    }));
+  });
+</script>

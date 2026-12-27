@@ -1,0 +1,103 @@
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: xcode-27
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Plan release
+        id: plan
+        run: ./scripts/release-plan.sh
+      - name: Select latest Xcode
+        run: |
+          xcode=$(python3 - <<'PY'
+          import glob, plistlib
+          def version(app):
+              with open(app + '/Contents/version.plist', 'rb') as file:
+                  return tuple(map(int, plistlib.load(file)['CFBundleShortVersionString'].split('.')))
+          print(max((p for p in glob.glob('/Applications/Xcode*.app') if 'beta' not in p.lower()), key=version))
+          PY
+          )
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Test
+        run: |
+          python3 Tests/scripts/run_tests.py
+          python3 scripts/check-strings.py
+          python3 Tests/scripts/check_strings_test.py -v
+          python3 Tests/scripts/readme_test.py -v
+          python3 Tests/scripts/signing_test.py -v
+          python3 Tests/scripts/release_test.py -v
+          python3 Tests/scripts/install_test.py -v
+          bash Tests/scripts/language-selection.sh
+      - name: Import certificate
+        env:
+          MEUDOCK_SIGN_P12: ${{ secrets.MEUDOCK_SIGN_P12 }}
+          MEUDOCK_SIGN_P12_PASSWORD: ${{ secrets.MEUDOCK_SIGN_P12_PASSWORD }}
+        run: ./scripts/ci-signing.sh import
+      - name: Build image
+        run: ./scripts/make-dmg.sh
+      - name: Test image
+        env:
+          MEUDOCK_DMG_READY: '1'
+        run: python3 Tests/scripts/dmg_test.py -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disk-image
+          path: |
+            build/MeuDock-*.dmg
+            build/MeuDock-*.dmg.sha256
+          if-no-files-found: error
+      - name: Remove certificate
+        if: always()
+        run: ./scripts/ci-signing.sh cleanup
+  release:
+    needs: build
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true' }}
+    runs-on: xcode-27
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: disk-image
+          path: build
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cd build
+          shasum -a 256 -c "MeuDock-$VERSION.dmg.sha256"
+          cd ..
+          # A failed API query is an error, never evidence that a release is absent.
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name' > build/releases.txt
+          if grep -Fxq "$TAG" build/releases.txt; then
+            echo 'Release already exists.' >&2
+            exit 1
+          fi
+          sha=$(awk '{print $1}' "build/MeuDock-$VERSION.dmg.sha256")
+          python3 scripts/release-notes.py --tag "$TAG" --sha256 "$sha" --repo "$REPO" --head "$GITHUB_SHA" > build/notes.md
+          gh release create "$TAG" "build/MeuDock-$VERSION.dmg" "build/MeuDock-$VERSION.dmg.sha256" scripts/install.sh --repo "$REPO" --target "$GITHUB_SHA" --title "MeuDock $VERSION" --notes-file build/notes.md

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
+  b { font-size: calc(23px * var(--md-font-scale)); line-height: 1; font-variant-numeric: tabular-nums; }
+  span { font-size: calc(10px * var(--md-font-scale)); color: var(--md-text-secondary); }
+</style>
+<body>
+<b id="days">–</b><span id="label"></span>
+<script src="dates.js"></script>
+<script>
+  meudock.onData(async () => {
+    const [next] = await upcomingDates().catch(() => []);
+    document.getElementById('days').textContent = next ? next.days : '–';
+    document.getElementById('label').textContent = next ? dayLabel(next.days) : '';
+  });
+</script>

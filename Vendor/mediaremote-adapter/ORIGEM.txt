@@ -1,0 +1,1 @@
+Fonte: https://github.com/ungive/mediaremote-adapter (commit 9e9dcbe, 27/11/2026), licença BSD-3 em LICENSE. O cliente de teste (src/test) não é compilado. Compilado por scripts/build-app.sh em Contents/Frameworks/MediaRemoteAdapter.framework.

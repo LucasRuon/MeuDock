@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array>
+        <string>en</string>
+        <string>pt</string>
+    </array>
+	<key>CFBundleDisplayName</key><string>MeuDock</string>
+	<key>CFBundleExecutable</key><string>MeuDock</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIdentifier</key><string>com.lucasruon.MeuDock</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>MeuDock</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSAppleEventsUsageDescription</key><string>MeuDock asks Finder to empty the Trash, reads from Mail how many unread emails are in the inbox and controls Music and Spotify from the Dock menu.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>MeuDock shows your events in the calendar widget and creates the events you add through it.</string>
+	<key>NSRemindersFullAccessUsageDescription</key><string>MeuDock shows your reminders in the reminders widget, marks completed ones and creates the ones you add through it.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>MeuDock turns Bluetooth on and off from the shortcuts widget.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>MeuDock shows the latest files that arrived in Downloads in the Recent files widget.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>MeuDock shows new Desktop files in the Recent files widget and in file search, and screenshots in Screenshot history.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>MeuDock shows new Documents files in the Recent files widget and in file search, and screenshots in Screenshot history.</string>
+	<key>NSMicrophoneUsageDescription</key><string>MeuDock records from the microphone the voice memos you ask for in the Voice memo widget.</string>
+	<key>NSContactsUsageDescription</key><string>MeuDock shows your favorite people from Contacts in the Contacts widget, to message, call, FaceTime and email.</string>
+	<key>NSAudioCaptureUsageDescription</key><string>MeuDock changes the volume of a single app: it captures that app's sound and plays it again at the chosen volume. Nothing is recorded or sent.</string>
+	<key>ATSApplicationFontsPath</key><string>Fonts</string>
+	<key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
