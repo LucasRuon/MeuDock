@@ -26,7 +26,7 @@ enum WidgetWeb {
     }
 
     static func currentLook() -> Look {
-        let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let dark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let theme = DockTheme.current
         let system = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .systemBlue
         let rgb = theme.accentHex ?? UInt32(system.redComponent * 255) << 16 | UInt32(system.greenComponent * 255) << 8 | UInt32(system.blueComponent * 255)
