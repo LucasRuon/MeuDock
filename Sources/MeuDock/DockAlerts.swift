@@ -23,7 +23,7 @@ final class DockToast {
     var frame: NSRect? { panel?.frame }
     private var currentKind: DockWidgetKind?
 
-    /// Shows the alert near the `kind` widget (or mid-dock). With `duration` nil it stays until a click.
+    /// Shows the alert mid-dock, on the screen of the `kind` widget. With `duration` nil it stays until a click.
     func show(id: String, kind: DockWidgetKind?, symbol: String, tint: Color, title: String, message: String,
               actions: [DockToastAction], duration: TimeInterval? = nil) {
         close()
@@ -104,41 +104,23 @@ final class DockToast {
             let visible = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
             return CGPoint(x: visible.midX - size.width / 2, y: visible.minY + gap)
         }
-        // With the widget on another screen, the alert comes out next to its dock.
+        // With the widget on another screen, the alert comes out on its dock.
         let widget = kind.flatMap { delegate.widgetAnchor($0) }
-        let rect = widget?.rect ?? bar.frame
         let barFrame = widget?.bar ?? bar.frame
         let screen = widget?.screen ?? bar.screen
         let edge = DockSettings.shared.edge(for: screen)
         let visible = screen.visibleFrame
-        // Along the dock's axis, the notice stays within the bar's ends; then, within the screen.
-        func placed(_ origin: CGPoint) -> CGPoint {
-            var origin = origin
-            if edge == .bottom {
-                origin.x = keptWithinDock(origin.x, length: size.width, barMin: barFrame.minX, barMax: barFrame.maxX)
-            } else {
-                origin.y = keptWithinDock(origin.y, length: size.height, barMin: barFrame.minY, barMax: barFrame.maxY)
-            }
-            origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - size.width - 8)
-            origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 8)
-            return origin
-        }
+        // Always centered on the dock. With a widget panel open, it comes out on the panel's outer side.
+        let open = WidgetPanelController.shared.frame
         var origin: CGPoint
-        // With a widget panel open, the alert comes out on its outer side, without covering it.
-        if let open = WidgetPanelController.shared.frame {
-            switch edge {
-            case .bottom: origin = CGPoint(x: open.midX - size.width / 2, y: open.maxY + gap)
-            case .left: origin = CGPoint(x: open.maxX + gap, y: open.midY - size.height / 2)
-            case .right: origin = CGPoint(x: open.minX - gap - size.width, y: open.midY - size.height / 2)
-            }
-            return placed(origin)
-        }
         switch edge {
-        case .bottom: origin = CGPoint(x: rect.midX - size.width / 2, y: barFrame.maxY + gap)
-        case .left: origin = CGPoint(x: barFrame.maxX + gap, y: rect.midY - size.height / 2)
-        case .right: origin = CGPoint(x: barFrame.minX - gap - size.width, y: rect.midY - size.height / 2)
+        case .bottom: origin = CGPoint(x: barFrame.midX - size.width / 2, y: (open ?? barFrame).maxY + gap)
+        case .left: origin = CGPoint(x: (open ?? barFrame).maxX + gap, y: barFrame.midY - size.height / 2)
+        case .right: origin = CGPoint(x: (open ?? barFrame).minX - gap - size.width, y: barFrame.midY - size.height / 2)
         }
-        return placed(origin)
+        origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - size.width - 8)
+        origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 8)
+        return origin
     }
 }
 

@@ -388,15 +388,6 @@ final class DockPanelController: NSObject {
         return screenRect(fromLocal: frame)
     }
 
-    private var restingFrames: [DockWidgetKind: NSRect] = [:]
-
-    /// The widget's frame with the dock at rest: with magnification the items move, and the last one seen
-    /// without it is what counts.
-    func restingFrame(of kind: DockWidgetKind) -> NSRect? {
-        if layout.pointer == nil { restingFrames[kind] = widget(of: kind).flatMap { screenFrame(ofEntry: $0.entryID) } }
-        return layout.revealed ? restingFrames[kind] : nil
-    }
-
     /// On-screen frame of the bar, if the dock is showing.
     func barScreenFrame() -> NSRect? {
         guard layout.revealed, layout.barFrame.width > 1 else { return nil }

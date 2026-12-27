@@ -626,11 +626,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return (screen, controllers.first { $0.screen == screen }?.barScreenFrame())
     }
 
-    /// Where the widget is in that screen's dock, without magnification.
-    func restingFrame(of kind: DockWidgetKind, on screen: NSScreen) -> NSRect? {
-        controllers.first { $0.screen == screen }?.restingFrame(of: kind)
-    }
-
     /// Opens or closes the full history: at its icon, if it is in the dock; otherwise at the dock's middle.
     func openClipboard() {
         let panels = WidgetPanelController.shared

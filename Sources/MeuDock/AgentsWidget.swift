@@ -628,7 +628,7 @@ final class AgentStore: ObservableObject {
     func deny(_ prompt: AgentPrompt) {
         finish(prompt.id, response: ["hookSpecificOutput": [
             "hookEventName": "PermissionRequest",
-            "decision": ["behavior": "deny", "message": String(localized: "Denied by Lucas in MeuDock.")],
+            "decision": ["behavior": "deny", "message": String(localized: "Denied in MeuDock.")],
         ]])
     }
 

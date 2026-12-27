@@ -141,11 +141,11 @@ final class LiveActivityCenter: ObservableObject {
         if item != hostItem || hostTheme != DockTheme.current {
             let measured = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 600, height: 200))
             hostSize = CGSize(width: ceil(measured.width), height: ceil(measured.height))
-            host.show(view, size: hostSize, position: position, force: force, over: .agents)
+            host.show(view, size: hostSize, position: position, force: force)
             hostItem = item
             hostTheme = DockTheme.current
         } else {
-            host.show(nil, size: hostSize, position: position, force: force, over: .agents)
+            host.show(nil, size: hostSize, position: position, force: force)
         }
     }
 
@@ -218,13 +218,6 @@ final class LiveActivityCenter: ObservableObject {
 
 // MARK: Panel
 
-/// Start of a card along the dock's axis: stays where asked, without going past the bar's ends. Wider than
-/// the bar, it sits in the middle of it.
-func keptWithinDock(_ start: CGFloat, length: CGFloat, barMin: CGFloat, barMax: CGFloat) -> CGFloat {
-    guard length < barMax - barMin else { return (barMin + barMax - length) / 2 }
-    return min(max(start, barMin), barMax - length)
-}
-
 /// A capsule's panel, attached to the dock's edge.
 @MainActor
 final class LiveActivityPanel<Content: View> {
@@ -248,9 +241,8 @@ final class LiveActivityPanel<Content: View> {
 
     /// A nil `view` keeps the content already in the panel. With `over`, it sits over that widget, if it is in
     /// the dock.
-    func show(_ view: Content?, size: CGSize, position: LiveActivityPosition, force: Bool = false, followPointer: Bool = false,
-              over widget: DockWidgetKind? = nil) {
-        let frame = NSRect(origin: origin(for: size, position: position, followPointer: followPointer, over: widget), size: size)
+    func show(_ view: Content?, size: CGSize, position: LiveActivityPosition, force: Bool = false, followPointer: Bool = false) {
+        let frame = NSRect(origin: origin(for: size, position: position, followPointer: followPointer), size: size)
         if let panel, let hosting {
             if let view { hosting.rootView = view }
             if force || frame != lastFrame {
@@ -307,17 +299,15 @@ final class LiveActivityPanel<Content: View> {
     }
 
     /// Against the dock's inner edge (on the screen side), at the chosen point.
-    private func origin(for size: CGSize, position: LiveActivityPosition, followPointer: Bool,
-                        over widget: DockWidgetKind?) -> CGPoint {
+    private func origin(for size: CGSize, position: LiveActivityPosition, followPointer: Bool) -> CGPoint {
         let settings = DockSettings.shared
         let target = AppDelegate.shared?.activityAnchor(followPointer: followPointer)
         let screen = target?.screen ?? NSScreen.screens[0]
         let edge = settings.edge(for: screen)
-        // The clickable capsule stays next to the dock (magnified icons pass in front of it). Volume and
-        // brightness sit above the magnification strip, so they don't disappear behind it.
+        // Everything sits right next to the dock. Magnified icons pass in front of the clickable capsule;
+        // volume and brightness are on a higher level and pass in front of the icons for a moment.
         let dock = target?.bar
-        let gap: CGFloat = 8 + (dock == nil || clickable ? 0 : settings.maxIconSize - settings.iconSize)
-        let item = widget.flatMap { AppDelegate.shared?.restingFrame(of: $0, on: screen) }
+        let gap: CGFloat = 8
         let visible = screen.visibleFrame
         // Dock hidden: the capsule stays alone at the screen edge.
         let bar = dock ?? {
@@ -336,7 +326,7 @@ final class LiveActivityPanel<Content: View> {
             case .start: x = bar.minX
             case .end: x = bar.maxX - size.width
             }
-            origin = CGPoint(x: item.map { $0.midX - size.width / 2 } ?? x, y: bar.maxY + gap)
+            origin = CGPoint(x: x, y: bar.maxY + gap)
         case .left, .right:
             let y: CGFloat
             switch position {
@@ -345,15 +335,7 @@ final class LiveActivityPanel<Content: View> {
             case .end: y = bar.minY
             }
             origin = CGPoint(x: edge == .left ? bar.maxX + gap : bar.minX - gap - size.width,
-                             y: item.map { $0.midY - size.height / 2 } ?? y)
-        }
-        // Centered on a widget near the end, the capsule would stick out past the dock.
-        if let dock {
-            if edge == .bottom {
-                origin.x = keptWithinDock(origin.x, length: size.width, barMin: dock.minX, barMax: dock.maxX)
-            } else {
-                origin.y = keptWithinDock(origin.y, length: size.height, barMin: dock.minY, barMax: dock.maxY)
-            }
+                             y: y)
         }
         if !clickable {
             // Volume and brightness appear even with a panel or notice open: on the outside of it.
@@ -656,7 +638,7 @@ struct LiveActivitiesSettingsSection: View {
                 }
             }
             .disabled(!center.enabled)
-            Text("The agents capsule follows the Agents widget's sessions, even without the widget on the dock. With the widget on the dock, it sits above it. Clicking goes to the session's terminal (or to the panel, for requests); the × hides it until the next one. It gives way to alerts, widget panels, and volume and brightness.")
+            Text("The agents capsule follows the Agents widget's sessions, even without the widget on the dock. Clicking goes to the session's terminal (or to the panel, for requests); the × hides it until the next one. It gives way to alerts, widget panels, and volume and brightness.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

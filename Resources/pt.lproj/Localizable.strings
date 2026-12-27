@@ -78,7 +78,7 @@
 "Done (agent finished)" = "Terminou";
 "Stopped with an error" = "Parou com erro";
 "Interrupted" = "Interrompida";
-"Denied by Lucas in MeuDock." = "Negado pelo Lucas no MeuDock.";
+"Denied in MeuDock." = "Negado no MeuDock.";
 "%@: needs approval" = "%@: pede aprovação";
 "%@: has a question" = "%@: tem uma pergunta";
 "Allow" = "Permitir";
@@ -539,7 +539,7 @@
 "Turn that finished" = "Turno que terminou";
 "Show the end for" = "Mostrar o fim por";
 "Place" = "Lugar";
-"The agents capsule follows the Agents widget's sessions, even without the widget on the dock. With the widget on the dock, it sits above it. Clicking goes to the session's terminal (or to the panel, for requests); the × hides it until the next one. It gives way to alerts, widget panels, and volume and brightness." = "A cápsula dos agentes acompanha as sessões do widget Agentes, mesmo sem o widget no dock. Com o widget no dock, ela fica sobre ele. Clicar leva ao terminal da sessão (ou ao painel, nos pedidos); o × esconde até o próximo. Ela cede lugar aos avisos, aos painéis dos widgets e ao volume e ao brilho.";
+"The agents capsule follows the Agents widget's sessions, even without the widget on the dock. Clicking goes to the session's terminal (or to the panel, for requests); the × hides it until the next one. It gives way to alerts, widget panels, and volume and brightness." = "A cápsula dos agentes acompanha as sessões do widget Agentes, mesmo sem o widget no dock. Clicar leva ao terminal da sessão (ou ao painel, nos pedidos); o × esconde até o próximo. Ela cede lugar aos avisos, aos painéis dos widgets e ao volume e ao brilho.";
 "Mail didn't return the count." = "O Mail não respondeu com a contagem.";
 "(no subject)" = "(sem assunto)";
 "Mail took too long to respond." = "O Mail demorou demais para responder.";
