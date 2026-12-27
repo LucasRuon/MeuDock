@@ -320,22 +320,13 @@ final class LiveActivityPanel<Content: View> {
         var origin: CGPoint
         switch edge {
         case .bottom:
-            let x: CGFloat
-            switch position {
-            case .center: x = bar.midX - size.width / 2
-            case .start: x = bar.minX
-            case .end: x = bar.maxX - size.width
-            }
+            let x = startAlongDock(position, length: size.width, from: bar.minX, to: bar.maxX)
             origin = CGPoint(x: x, y: bar.maxY + gap)
         case .left, .right:
-            let y: CGFloat
-            switch position {
-            case .center: y = bar.midY - size.height / 2
-            case .start: y = bar.maxY - size.height
-            case .end: y = bar.minY
-            }
-            origin = CGPoint(x: edge == .left ? bar.maxX + gap : bar.minX - gap - size.width,
-                             y: y)
+            // On a vertical dock the start is the top.
+            let flipped: LiveActivityPosition = position == .start ? .end : position == .end ? .start : .center
+            let y = startAlongDock(flipped, length: size.height, from: bar.minY, to: bar.maxY)
+            origin = CGPoint(x: edge == .left ? bar.maxX + gap : bar.minX - gap - size.width, y: y)
         }
         if !clickable {
             // Volume and brightness appear even with a panel or notice open: on the outside of it.
@@ -352,6 +343,12 @@ final class LiveActivityPanel<Content: View> {
         origin.y = min(max(origin.y, screen.frame.minY + 4), visible.maxY - size.height - 8)
         return origin
     }
+}
+
+/// Where a card begins along the dock. Longer than the dock, it sits in the middle of it.
+func startAlongDock(_ position: LiveActivityPosition, length: CGFloat, from lower: CGFloat, to upper: CGFloat) -> CGFloat {
+    if position == .center || length > upper - lower { return (lower + upper) / 2 - length / 2 }
+    return position == .start ? lower : upper - length
 }
 
 // MARK: Visuals
