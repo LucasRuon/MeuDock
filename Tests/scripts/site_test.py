@@ -94,9 +94,9 @@ def ease_out(x):
 
 def app_magnification():
     """Seconds of the entry and of the exit of the magnification, as DockView.swift animates them."""
-    found = re.search(r'\.animation\(\.easeOut\(duration: layout\.pointer == nil \? ([\d.]+) : ([\d.]+)\), '
-                      r'value: layout\.pointer == nil\)', DOCK_VIEW.read_text(encoding='utf-8'))
-    leave, enter = map(float, found.groups())
+    found = re.search(r'\.animation\(\.easeOut\(duration: active \? ([\d.]+) : ([\d.]+)\), value: active\)',
+                      DOCK_VIEW.read_text(encoding='utf-8'))
+    enter, leave = map(float, found.groups())
     return enter, leave
 
 

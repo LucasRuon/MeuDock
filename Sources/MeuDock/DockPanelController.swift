@@ -262,9 +262,12 @@ final class DockPanelController: NSObject {
         let mouse = debugHover.flatMap { Date() < $0.until ? $0.point : nil } ?? NSEvent.mouseLocation
         let point = local(fromScreen: mouse)
         let overPreview = previews.isVisible && previews.frame.insetBy(dx: -4, dy: -4).contains(mouse)
+        let widgetOpen = openWidgetHere
         // The overflow of magnified icons only counts after magnification has started: with the dock at rest, the
-        // mouse has to touch the bar.
-        let zone = activeRect(magnified: layout.pointer != nil || overPreview)
+        // mouse has to touch the bar. With a panel open the icons are at rest.
+        let magnified = layout.follow(openPanel: widgetOpen ? WidgetPanelController.shared.content?.entryID : nil,
+                                      clickPending: downPoint != nil || menuOpen, overPreview: overPreview)
+        let zone = activeRect(magnified: magnified)
         // Over the agents capsule, the mouse belongs to it: no magnifying and no holding the click.
         let over = panel.frame.contains(mouse) && zone.contains(point) && !MainActor.assumeIsolated { LiveActivityCenter.shared.covers(mouse) }
         // Over the pet: accepts the click, without magnifying the icons under it.
@@ -274,9 +277,6 @@ final class DockPanelController: NSObject {
         // While dragging (dock item, outside file or app from a group) the bar has no magnification.
         let arranging = isDragging || externalDrag || layout.gap != nil
         let busy = arranging || menuOpen || resize != nil
-        let widgetOpen = openWidgetHere
-        let openID = widgetOpen ? WidgetPanelController.shared.content?.entryID : nil
-        if openID != layout.openWidgetID { layout.openWidgetID = openID }
         // With a panel joined on top, the pet goes underneath it and the bar's edge opens there.
         if layout.barFrame != .zero {
             let bar = screenRect(fromLocal: layout.barFrame)
@@ -312,10 +312,11 @@ final class DockPanelController: NSObject {
         }
         resizeCursorShown = onSeparator
 
-        // With a menu open the dock stays as it was: the panel remains on top of its icon.
+        // With a menu open the pointer and the hovered item stay as they were, so no name shows. The icons are at
+        // rest because of `openWidgetID`, not because of this.
         let frozen = menuOpen || openMenuID != nil
         let pointer: CGPoint? = interactive && !overPet && resize == nil && !layout.editing && !arranging ? point : nil
-        if !frozen, pointer != layout.pointer { layout.pointer = pointer }
+        layout.track(pointer, frozen: frozen)
         let hovered = interactive && !overPet && !busy && !frozen && !layout.editing ? itemID(at: point) : nil
         if layout.revealed, !busy, layout.barFrame != .zero, panel.frame.contains(mouse) {
             layout.pet.pointerMoved(CGPoint(x: point.x - layout.barFrame.minX,
@@ -485,7 +486,7 @@ final class DockPanelController: NSObject {
         if separatorID(at: point) != nil {
             downPoint = nil
             downID = nil
-            closeWidget(unless: nil)
+            layout.heldAtRest = closeWidget(unless: nil)
             if event.modifierFlags.contains(.control) {
                 pop(DockMenus.separatorMenu(screen: screen), event: event)
             } else {
@@ -501,7 +502,8 @@ final class DockPanelController: NSObject {
         isDragging = false
         held = false
         // The fused menu closes on a click even on its own item; with ⌃, `showMenu` on `mouseUp` decides.
-        closeWidget(unless: openMenuID != nil && !event.modifierFlags.contains(.control) ? nil : downID)
+        let kept = openMenuID != nil && !event.modifierFlags.contains(.control) ? nil : downID
+        layout.heldAtRest = closeWidget(unless: kept)
         holdWork?.cancel()
         guard editable, !layout.editing, !event.modifierFlags.contains(.control),
               let id = downID, entry(id)?.isRemovable == true else { return }
@@ -515,10 +517,13 @@ final class DockPanelController: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
     }
 
-    /// A click elsewhere on the dock closes the open panel.
-    private func closeWidget(unless id: String?) {
-        guard let open = WidgetPanelController.shared.content, id != open.entryID else { return }
+    /// A click elsewhere on the dock closes the open panel. True if it closed one of this dock's.
+    @discardableResult
+    private func closeWidget(unless id: String?) -> Bool {
+        guard let open = WidgetPanelController.shared.content, id != open.entryID else { return false }
+        let here = openWidgetHere
         WidgetPanelController.shared.close()
+        return here
     }
 
     /// Dragging the separator away from the edge makes the icons bigger; toward it, smaller.
@@ -756,7 +761,7 @@ final class DockPanelController: NSObject {
         let id = isOverPet(point) ? nil : separatorID(at: point) ?? itemID(at: point)
         // Another click on the item with the open menu closes the panel.
         if let id, id == openMenuID { WidgetPanelController.shared.close(); return }
-        closeWidget(unless: nil)
+        layout.heldAtRest = closeWidget(unless: nil)
         // Over the pet there is no icon in view: the menu is the bar's (which has "Pet").
         if let id {
             showMenu(for: id, event: event)
@@ -780,17 +785,18 @@ final class DockPanelController: NSObject {
 
     func togglePanel(_ content: DockPanelContent) {
         hidePreview()
-        guard let rect = screenFrame(ofEntry: content.entryID), let bar = barScreenFrame() else { return }
-        WidgetPanelController.shared.toggle(content, at: rect, bar: restingBar(bar), edge: edge, screen: screen)
+        // The icons shrink as the panel opens, so it anchors where the item will be, not where it is magnified.
+        guard let bar = barScreenFrame(),
+              let item = layout.restingFrame(of: content.entryID, in: entries, setting: settings.magnify,
+                                             vertical: edge.isVertical), item.width > 1 else { return }
+        WidgetPanelController.shared.toggle(content, at: screenRect(fromLocal: item), bar: restingBar(bar), edge: edge,
+                                            screen: screen)
     }
 
     /// The bar without the stretch from magnification: the joined panel stays open after the mouse leaves
     /// the dock, and its feet can't extend beyond the bar that shrank.
     private func restingBar(_ bar: NSRect) -> NSRect {
-        let extra = entries.reduce(CGFloat(0)) { sum, entry in
-            guard entry.widget == nil, entry.kind != .separator, let frame = layout.frames[entry.id] else { return sum }
-            return sum + max(length(frame) - layout.iconSize, 0)
-        }
+        let extra = layout.stretch(of: entries, vertical: edge.isVertical)
         return edge.isVertical ? bar.insetBy(dx: 0, dy: extra / 2) : bar.insetBy(dx: extra / 2, dy: 0)
     }
 

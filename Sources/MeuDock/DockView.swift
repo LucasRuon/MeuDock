@@ -49,6 +49,9 @@ final class DockLayoutModel: ObservableObject {
     @Published var gap: DockGap?
     @Published var previewID: String?
     @Published var openWidgetID: String?
+    /// The click that closed a panel of this dock hasn't been handled yet: the bar stays at rest under it, so it
+    /// lands where it was aimed.
+    @Published var heldAtRest = false
     /// Edit mode (press and hold an item): ⊖ on whatever can be removed.
     @Published var editing = false
     /// Icon size on this panel: smaller than the settings' one when the bar wouldn't fit on screen.
@@ -70,6 +73,55 @@ final class DockLayoutModel: ObservableObject {
     func showsName(_ id: String, launching: Set<String>) -> Bool {
         DockLabelLayout.showsName(id: id, hovered: hoveredID, dragging: draggingID, preview: previewID,
                                   openWidget: openWidgetID, launching: launching)
+    }
+
+    /// The icons are magnified now. The pointer stays as it is either way: the theme's reflection follows it.
+    func magnifies(_ setting: Bool) -> Bool {
+        DockMagnification.isActive(setting: setting, editing: editing, held: heldAtRest, openPanel: openWidgetID,
+                                   pointer: pointer)
+    }
+
+    /// Start of a step of the mouse loop: takes in the panel open on this dock, lets go of the click that closed
+    /// one once it has been handled, and says whether the active zone includes the magnified icons' overflow.
+    /// Not on a step that starts at rest: the mouse has to touch the bar, whatever pointer was left from before.
+    func follow(openPanel: String?, clickPending: Bool, overPreview: Bool) -> Bool {
+        let wasAtRest = openWidgetID != nil || heldAtRest
+        if openPanel != openWidgetID { openWidgetID = openPanel }
+        // After `openWidgetID`: when one panel follows another, the icons don't flash magnified in between.
+        if heldAtRest, !clickPending { heldAtRest = false }
+        return !wasAtRest && openWidgetID == nil && (pointer != nil || overPreview)
+    }
+
+    /// End of the step: the pointer it found. With a menu open it stays as it was.
+    func track(_ found: CGPoint?, frozen: Bool) {
+        if !frozen, found != pointer { pointer = found }
+    }
+
+    /// The scale of each item, in the order given.
+    func scales(of entries: [DockEntry], setting: Bool, maxScale: CGFloat, vertical: Bool) -> [CGFloat] {
+        guard magnifies(setting), let pointer, barFrame != .zero else { return entries.map { _ in 1 } }
+        let along = vertical ? pointer.y - barFrame.midY : pointer.x - barFrame.midX
+        return DockMagnification.scales(entries, along: along, size: iconSize, maxScale: maxScale, vertical: vertical)
+    }
+
+    /// The item's frame with every icon at rest, where its panel anchors. With magnification off in the
+    /// settings, the frame it has.
+    func restingFrame(of id: String, in entries: [DockEntry], setting: Bool, vertical: Bool) -> CGRect? {
+        guard let frame = frames[id], let entry = entries.first(where: { $0.id == id }) else { return nil }
+        guard setting else { return frame }
+        return DockMagnification.resting(.init(frame: frame, grows: DockMagnification.grows(entry)),
+                                         among: items(entries), iconSize: iconSize, vertical: vertical)
+    }
+
+    /// What magnification adds to the bar's length right now.
+    func stretch(of entries: [DockEntry], vertical: Bool) -> CGFloat {
+        DockMagnification.stretch(items(entries), iconSize: iconSize, vertical: vertical)
+    }
+
+    private func items(_ entries: [DockEntry]) -> [DockMagnification.Item] {
+        entries.compactMap { entry in
+            frames[entry.id].map { DockMagnification.Item(frame: $0, grows: DockMagnification.grows(entry)) }
+        }
     }
 
     /// Where the pet is, in panel coordinates (the stage sits just above the bar).
@@ -194,7 +246,7 @@ struct DockRootView: View {
                 if let gap = layout.gap, gap.id == entry.id, gap.after != reversed { space }
             }
         }
-        .animation(.easeOut(duration: layout.pointer == nil ? 0.2 : 0.23), value: layout.pointer == nil)
+        .modifier(DockMagnificationAnimation(active: layout.magnifies(settings.magnify)))
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: entries.map(\.id))
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: layout.gap)
         .padding(DockMetrics.padding)
@@ -250,30 +302,18 @@ struct DockRootView: View {
         }
     }
 
-    /// Magnification computed on the unmagnified layout, so the icon under the mouse doesn't "run away".
     private func magnificationScales() -> [CGFloat] {
-        let entries = entries
-        let ones = Array(repeating: CGFloat(1), count: entries.count)
-        // In edit mode the icons stay still: the ⊖ must not run away from the mouse.
-        guard settings.magnify, !layout.editing, let pointer = layout.pointer, layout.barFrame != .zero else { return ones }
-        let maxScale = CGFloat(max(1, settings.magnifiedSize / settings.iconSize))
-        let slots = entries.map { entry -> CGFloat in
-            if entry.kind == .separator { return DockMetrics.separatorSlot }
-            if let widget = entry.widget { return size * widget.span(vertical: edge.isVertical) }
-            return size
-        }
-        let total = slots.reduce(0, +) + DockMetrics.spacing * CGFloat(max(entries.count - 1, 0))
-        let along = edge.isVertical ? pointer.y - layout.barFrame.midY : pointer.x - layout.barFrame.midX
-        let range = size * 2.4
-        var cursor = -total / 2
-        return slots.enumerated().map { index, slot in
-            let center = cursor + slot / 2
-            cursor += slot + DockMetrics.spacing
-            guard entries[index].kind != .separator, entries[index].widget == nil else { return 1 }
-            let distance = abs(along - center)
-            guard distance < range else { return 1 }
-            return 1 + (maxScale - 1) * (cos(.pi * distance / range) + 1) / 2
-        }
+        layout.scales(of: entries, setting: settings.magnify,
+                      maxScale: CGFloat(max(1, settings.magnifiedSize / settings.iconSize)), vertical: edge.isVertical)
+    }
+}
+
+/// The icons take a little longer to grow than to go back.
+struct DockMagnificationAnimation: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content.animation(.easeOut(duration: active ? 0.23 : 0.2), value: active)
     }
 }
 
