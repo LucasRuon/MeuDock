@@ -262,9 +262,12 @@ final class DockPanelController: NSObject {
         let mouse = debugHover.flatMap { Date() < $0.until ? $0.point : nil } ?? NSEvent.mouseLocation
         let point = local(fromScreen: mouse)
         let overPreview = previews.isVisible && previews.frame.insetBy(dx: -4, dy: -4).contains(mouse)
+        let widgetOpen = openWidgetHere
+        let openID = widgetOpen ? WidgetPanelController.shared.content?.entryID : nil
+        if openID != layout.openWidgetID { layout.openWidgetID = openID }
         // The overflow of magnified icons only counts after magnification has started: with the dock at rest, the
-        // mouse has to touch the bar.
-        let zone = activeRect(magnified: layout.pointer != nil || overPreview)
+        // mouse has to touch the bar. With a panel open the icons are at rest.
+        let zone = activeRect(magnified: openID == nil && (layout.pointer != nil || overPreview))
         // Over the agents capsule, the mouse belongs to it: no magnifying and no holding the click.
         let over = panel.frame.contains(mouse) && zone.contains(point) && !MainActor.assumeIsolated { LiveActivityCenter.shared.covers(mouse) }
         // Over the pet: accepts the click, without magnifying the icons under it.
@@ -274,9 +277,6 @@ final class DockPanelController: NSObject {
         // While dragging (dock item, outside file or app from a group) the bar has no magnification.
         let arranging = isDragging || externalDrag || layout.gap != nil
         let busy = arranging || menuOpen || resize != nil
-        let widgetOpen = openWidgetHere
-        let openID = widgetOpen ? WidgetPanelController.shared.content?.entryID : nil
-        if openID != layout.openWidgetID { layout.openWidgetID = openID }
         // With a panel joined on top, the pet goes underneath it and the bar's edge opens there.
         if layout.barFrame != .zero {
             let bar = screenRect(fromLocal: layout.barFrame)
@@ -312,7 +312,8 @@ final class DockPanelController: NSObject {
         }
         resizeCursorShown = onSeparator
 
-        // With a menu open the dock stays as it was: the panel remains on top of its icon.
+        // With a menu open the pointer and the hovered item stay as they were, so no name shows. The icons are at
+        // rest because of `openWidgetID`, not because of this.
         let frozen = menuOpen || openMenuID != nil
         let pointer: CGPoint? = interactive && !overPet && resize == nil && !layout.editing && !arranging ? point : nil
         if !frozen, pointer != layout.pointer { layout.pointer = pointer }
@@ -780,17 +781,18 @@ final class DockPanelController: NSObject {
 
     func togglePanel(_ content: DockPanelContent) {
         hidePreview()
-        guard let rect = screenFrame(ofEntry: content.entryID), let bar = barScreenFrame() else { return }
-        WidgetPanelController.shared.toggle(content, at: rect, bar: restingBar(bar), edge: edge, screen: screen)
+        // The icons shrink as the panel opens, so it anchors where the item will be, not where it is magnified.
+        guard let bar = barScreenFrame(),
+              let item = layout.restingFrame(of: content.entryID, in: entries, setting: settings.magnify,
+                                             vertical: edge.isVertical), item.width > 1 else { return }
+        WidgetPanelController.shared.toggle(content, at: screenRect(fromLocal: item), bar: restingBar(bar), edge: edge,
+                                            screen: screen)
     }
 
     /// The bar without the stretch from magnification: the joined panel stays open after the mouse leaves
     /// the dock, and its feet can't extend beyond the bar that shrank.
     private func restingBar(_ bar: NSRect) -> NSRect {
-        let extra = entries.reduce(CGFloat(0)) { sum, entry in
-            guard entry.widget == nil, entry.kind != .separator, let frame = layout.frames[entry.id] else { return sum }
-            return sum + max(length(frame) - layout.iconSize, 0)
-        }
+        let extra = layout.stretch(of: entries, vertical: edge.isVertical)
         return edge.isVertical ? bar.insetBy(dx: 0, dy: extra / 2) : bar.insetBy(dx: extra / 2, dy: 0)
     }
 
