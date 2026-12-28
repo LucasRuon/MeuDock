@@ -244,8 +244,10 @@ private func close(_ a: [CGFloat], _ b: [CGFloat], _ tolerance: CGFloat) -> Bool
         #expect(!still.follow(openPanel: "b", clickPending: false, overPreview: false))
         still.track(pointer, frozen: false)
         #expect(scales(still) == atRest)
-        #expect(still.follow(openPanel: nil, clickPending: false, overPreview: false))
+        // The zone of that step is the bar alone; from the next one it takes the overflow again.
+        #expect(!still.follow(openPanel: nil, clickPending: false, overPreview: false))
         #expect(abs(scales(still)[1] - maxScale) < 1e-9, "\(scales(still))")
+        #expect(still.follow(openPanel: nil, clickPending: false, overPreview: false))
         // After a menu, which kept the pointer where it was, the same step also takes the new position.
         #expect(!still.follow(openPanel: "a", clickPending: false, overPreview: false))
         still.track(CGPoint(x: 435, y: 160), frozen: true)
@@ -262,8 +264,66 @@ private func close(_ a: [CGFloat], _ b: [CGFloat], _ tolerance: CGFloat) -> Bool
             #expect(!click.follow(openPanel: nil, clickPending: true, overPreview: true))
             #expect(scales(click) == atRest)
         }
-        #expect(click.follow(openPanel: nil, clickPending: false, overPreview: false))
+        #expect(!click.follow(openPanel: nil, clickPending: false, overPreview: false))
         #expect(abs(scales(click)[1] - maxScale) < 1e-9, "\(scales(click))")
+        #expect(click.follow(openPanel: nil, clickPending: false, overPreview: false))
+    }
+
+    /// A step of the mouse loop with the mouse here: inside the zone, the pointer is where the mouse is.
+    private func step(_ layout: DockLayoutModel, mouse: CGPoint, openPanel: String? = nil, clickPending: Bool = false,
+                      menu: Bool = false) {
+        let magnified = layout.follow(openPanel: openPanel, clickPending: clickPending, overPreview: false)
+        let zone = DockLabelLayout.activeRect(bar: layout.barFrame, overflow: magnified ? 32 : 0,
+                                              panel: CGSize(width: 1000, height: 200), edge: .bottom)
+        layout.track(zone.contains(mouse) ? mouse : nil, frozen: menu)
+    }
+
+    @Test func closingAboveTheBarDoesNotMagnify() {
+        // The bar goes from 126 down; the magnified icons reach 32 pt above it.
+        let above = CGPoint(x: 379, y: 110), over = CGPoint(x: 379, y: 160)
+        // A menu keeps the pointer where it opened; a widget's panel lets it follow. A click closes either one.
+        for (panel, menu) in [("a", true), (airDrop.id, false)] {
+            for held in [false, true] {
+                let layout = dock(pointerAt: -121)
+                step(layout, mouse: over, openPanel: panel, menu: menu)
+                layout.heldAtRest = held
+                if held { step(layout, mouse: above, clickPending: true) }
+                // Closed with the mouse in the overflow: it has not touched the resting bar.
+                step(layout, mouse: above)
+                #expect(layout.pointer == nil, "\(panel) \(held)")
+                #expect(scales(layout) == atRest)
+                step(layout, mouse: above)
+                #expect(scales(layout) == atRest)
+                // On the bar it magnifies, and then the overflow counts again.
+                step(layout, mouse: over)
+                step(layout, mouse: above)
+                #expect(layout.pointer == above)
+                #expect(scales(layout)[1] > 1.3, "\(scales(layout))")
+            }
+        }
+    }
+
+    @Test func systemMenuAfterAPanelKeepsTheIconsAtRest() {
+        let mouse = CGPoint(x: 379, y: 160)
+        // The click closes the panel and opens a system menu: the loop goes on while the menu is up.
+        let layout = dock(pointerAt: -121)
+        step(layout, mouse: mouse, openPanel: "folder")
+        layout.heldAtRest = true
+        for _ in 0..<3 {
+            step(layout, mouse: CGPoint(x: 600, y: 40), clickPending: true, menu: true)
+            #expect(layout.heldAtRest)
+            #expect(scales(layout) == atRest)
+        }
+        // The menu is gone: with the mouse on the bar, the same step magnifies.
+        step(layout, mouse: mouse)
+        #expect(!layout.heldAtRest)
+        #expect(abs(scales(layout)[1] - maxScale) < 1e-9, "\(scales(layout))")
+
+        // With no panel before it, the icons stay magnified under the menu, as they were.
+        let plain = dock(pointerAt: -121)
+        step(plain, mouse: mouse)
+        for _ in 0..<3 { step(plain, mouse: CGPoint(x: 600, y: 40), clickPending: true, menu: true) }
+        #expect(abs(scales(plain)[1] - maxScale) < 1e-9, "\(scales(plain))")
     }
 
     @Test func clickThatSwitchesPanelsKeepsItsItem() {

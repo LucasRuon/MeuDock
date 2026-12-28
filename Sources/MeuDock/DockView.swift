@@ -83,11 +83,13 @@ final class DockLayoutModel: ObservableObject {
 
     /// Start of a step of the mouse loop: takes in the panel open on this dock, lets go of the click that closed
     /// one once it has been handled, and says whether the active zone includes the magnified icons' overflow.
+    /// Not on a step that starts at rest: the mouse has to touch the bar, whatever pointer was left from before.
     func follow(openPanel: String?, clickPending: Bool, overPreview: Bool) -> Bool {
+        let wasAtRest = openWidgetID != nil || heldAtRest
         if openPanel != openWidgetID { openWidgetID = openPanel }
         // After `openWidgetID`: when one panel follows another, the icons don't flash magnified in between.
         if heldAtRest, !clickPending { heldAtRest = false }
-        return openWidgetID == nil && !heldAtRest && (pointer != nil || overPreview)
+        return !wasAtRest && openWidgetID == nil && (pointer != nil || overPreview)
     }
 
     /// End of the step: the pointer it found. With a menu open it stays as it was.

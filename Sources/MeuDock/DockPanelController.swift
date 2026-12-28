@@ -266,7 +266,7 @@ final class DockPanelController: NSObject {
         // The overflow of magnified icons only counts after magnification has started: with the dock at rest, the
         // mouse has to touch the bar. With a panel open the icons are at rest.
         let magnified = layout.follow(openPanel: widgetOpen ? WidgetPanelController.shared.content?.entryID : nil,
-                                      clickPending: downPoint != nil, overPreview: overPreview)
+                                      clickPending: downPoint != nil || menuOpen, overPreview: overPreview)
         let zone = activeRect(magnified: magnified)
         // Over the agents capsule, the mouse belongs to it: no magnifying and no holding the click.
         let over = panel.frame.contains(mouse) && zone.contains(point) && !MainActor.assumeIsolated { LiveActivityCenter.shared.covers(mouse) }
@@ -479,7 +479,7 @@ final class DockPanelController: NSObject {
         if isOverPet(point) {
             downPoint = nil
             downID = nil
-            layout.heldAtRest = closeWidget(unless: nil)
+            closeWidget(unless: nil)
             layout.pet.strike()
             return
         }
@@ -758,11 +758,10 @@ final class DockPanelController: NSObject {
         guard !isDragging else { return }
         let point = local(fromWindow: event.locationInWindow)
         layout.editing = false
-        layout.heldAtRest = false
         let id = isOverPet(point) ? nil : separatorID(at: point) ?? itemID(at: point)
         // Another click on the item with the open menu closes the panel.
         if let id, id == openMenuID { WidgetPanelController.shared.close(); return }
-        closeWidget(unless: nil)
+        layout.heldAtRest = closeWidget(unless: nil)
         // Over the pet there is no icon in view: the menu is the bar's (which has "Pet").
         if let id {
             showMenu(for: id, event: event)
