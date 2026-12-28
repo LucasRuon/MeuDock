@@ -8,10 +8,10 @@ enum DockMagnification {
         let grows: Bool
     }
 
-    /// Only with the setting on, with no panel of this dock open and the pointer over it. Never in edit mode: the
-    /// ⊖ must not run away from the mouse.
-    static func isActive(setting: Bool, editing: Bool, openPanel: String?, pointer: CGPoint?) -> Bool {
-        setting && !editing && openPanel == nil && pointer != nil
+    /// Only with the setting on, with no panel of this dock open, no click held on the resting bar and the pointer
+    /// over it. Never in edit mode: the ⊖ must not run away from the mouse.
+    static func isActive(setting: Bool, editing: Bool, held: Bool, openPanel: String?, pointer: CGPoint?) -> Bool {
+        setting && !editing && !held && openPanel == nil && pointer != nil
     }
 
     /// Widgets and separators keep their size.

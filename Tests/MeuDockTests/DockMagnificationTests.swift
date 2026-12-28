@@ -212,7 +212,9 @@ private func close(_ a: [CGFloat], _ b: [CGFloat], _ tolerance: CGFloat) -> Bool
     @Test func otherDockStillMagnifies() {
         // The pointer is at the center of the second icon on both monitors; the panel is open on one.
         let withPanel = dock(pointerAt: -121), other = dock(pointerAt: -121)
-        withPanel.openWidgetID = "b"
+        // A step of each monitor's mouse loop: only the first one's zone and icons are at rest.
+        #expect(!withPanel.follow(openPanel: "b", clickPending: false, overPreview: true))
+        #expect(other.follow(openPanel: nil, clickPending: false, overPreview: false))
         #expect(scales(withPanel) == atRest)
         #expect(other.magnifies(true))
         #expect(abs(scales(other)[1] - 84.0 / 52.0) < 1e-9, "\(scales(other))")
@@ -234,6 +236,82 @@ private func close(_ a: [CGFloat], _ b: [CGFloat], _ tolerance: CGFloat) -> Bool
             let result = scales(layout)
             #expect(result[index] == 1, "\(mixed[index].id): \(result)")
             #expect(result[4] > 1 && result[7] > 1, "\(result)")
+        }
+
+        // Step by step, as the mouse loop goes: the step that sees the panel closed magnifies, with the pointer
+        // never leaving.
+        let still = dock(pointerAt: -121)
+        #expect(!still.follow(openPanel: "b", clickPending: false, overPreview: false))
+        still.track(pointer, frozen: false)
+        #expect(scales(still) == atRest)
+        #expect(still.follow(openPanel: nil, clickPending: false, overPreview: false))
+        #expect(abs(scales(still)[1] - maxScale) < 1e-9, "\(scales(still))")
+        // After a menu, which kept the pointer where it was, the same step also takes the new position.
+        #expect(!still.follow(openPanel: "a", clickPending: false, overPreview: false))
+        still.track(CGPoint(x: 435, y: 160), frozen: true)
+        #expect(still.pointer == pointer)
+        _ = still.follow(openPanel: nil, clickPending: false, overPreview: false)
+        still.track(CGPoint(x: 435, y: 160), frozen: false)
+        #expect(abs(scales(still)[2] - maxScale) < 1e-9, "\(scales(still))")
+
+        // A click that closes the panel and opens nothing: at rest until it is handled, then magnified again.
+        let click = dock(pointerAt: -121)
+        _ = click.follow(openPanel: "b", clickPending: false, overPreview: false)
+        click.heldAtRest = true
+        for _ in 0..<3 {
+            #expect(!click.follow(openPanel: nil, clickPending: true, overPreview: true))
+            #expect(scales(click) == atRest)
+        }
+        #expect(click.follow(openPanel: nil, clickPending: false, overPreview: false))
+        #expect(abs(scales(click)[1] - maxScale) < 1e-9, "\(scales(click))")
+    }
+
+    @Test func clickThatSwitchesPanelsKeepsItsItem() {
+        // An app, a 104 pt clock, a separator and the Trash, at rest from 383: the clock goes from 439 to 543.
+        let clock = widget(DockWidget(.timeAndDay))
+        let entries = [app("a"), clock, separator, trash]
+        /// The bar as these scales lay it out: centered on 500, 4 pt between items.
+        func frames(_ layout: DockLayoutModel) -> [CGRect] {
+            let scales = layout.scales(of: entries, setting: true, maxScale: maxScale, vertical: false)
+            return line(zip([52, 104, 14, 52] as [CGFloat], scales).map { $0 * $1 })
+        }
+        /// What a click at the pointer hits: the item whose column it is in, never the separator.
+        func clicked(_ layout: DockLayoutModel) -> String? {
+            zip(entries, frames(layout)).first { entry, frame in
+                entry.kind != .separator && (frame.minX...frame.maxX).contains(layout.pointer!.x)
+            }?.0.id
+        }
+        // 5 pt inside each edge of the clock.
+        for x in [CGFloat(444), 538] {
+            let layout = dock(pointerAt: x - 500)
+            let pointer = layout.pointer
+            // The Trash menu is open.
+            _ = layout.follow(openPanel: trash.id, clickPending: false, overPreview: false)
+            #expect(clicked(layout) == clock.id)
+            var flashed: [Bool] = []
+            let watching = layout.$heldAtRest.dropFirst().sink { held in
+                flashed.append(!held && layout.openWidgetID == nil)
+            }
+            // Mouse down closes it, and the loop goes around while the button is down.
+            layout.heldAtRest = true
+            for _ in 0..<3 {
+                #expect(!layout.follow(openPanel: nil, clickPending: true, overPreview: false))
+                layout.track(pointer, frozen: false)
+            }
+            // At mouse up the same item is under the pointer, at the same place.
+            #expect(clicked(layout) == clock.id, "at \(x)")
+            #expect(frames(layout)[1].minX == 439)
+            // Without the hold, the magnified bar would have slid the clock from under the pointer.
+            layout.heldAtRest = false
+            #expect(clicked(layout) != clock.id, "at \(x): \(frames(layout)[1])")
+            layout.heldAtRest = true
+            flashed = []
+            // The click opened the clock's panel: the hold goes, and the icons never magnify in between.
+            #expect(!layout.follow(openPanel: clock.id, clickPending: false, overPreview: false))
+            #expect(!layout.heldAtRest)
+            #expect(flashed == [false])
+            #expect(!layout.magnifies(true))
+            watching.cancel()
         }
     }
 
@@ -368,5 +446,20 @@ private func close(_ a: [CGFloat], _ b: [CGFloat], _ tolerance: CGFloat) -> Bool
         // Nothing but the two positions of the mouse ever reached whoever follows the pointer.
         #expect(seen == [CGPoint(x: 379, y: 160), CGPoint(x: 600, y: 160)])
         watching.cancel()
+
+        // Through the mouse loop: with a folder, group or widget open the pointer goes on following the mouse.
+        for (step, id) in ["folder", "group", airDrop.id].enumerated() {
+            let found = CGPoint(x: 420 + CGFloat(step) * 30, y: 160)
+            _ = layout.follow(openPanel: id, clickPending: false, overPreview: false)
+            layout.track(found, frozen: false)
+            #expect(layout.pointer == found)
+            #expect(scales(layout) == atRest)
+        }
+        // With a menu open it stays where it was.
+        _ = layout.follow(openPanel: "a", clickPending: false, overPreview: false)
+        layout.track(CGPoint(x: 700, y: 160), frozen: true)
+        #expect(layout.pointer == CGPoint(x: 480, y: 160))
+        layout.track(nil, frozen: true)
+        #expect(layout.pointer == CGPoint(x: 480, y: 160))
     }
 }

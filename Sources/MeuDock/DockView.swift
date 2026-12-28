@@ -49,6 +49,9 @@ final class DockLayoutModel: ObservableObject {
     @Published var gap: DockGap?
     @Published var previewID: String?
     @Published var openWidgetID: String?
+    /// The click that closed a panel of this dock hasn't been handled yet: the bar stays at rest under it, so it
+    /// lands where it was aimed.
+    @Published var heldAtRest = false
     /// Edit mode (press and hold an item): ⊖ on whatever can be removed.
     @Published var editing = false
     /// Icon size on this panel: smaller than the settings' one when the bar wouldn't fit on screen.
@@ -74,7 +77,22 @@ final class DockLayoutModel: ObservableObject {
 
     /// The icons are magnified now. The pointer stays as it is either way: the theme's reflection follows it.
     func magnifies(_ setting: Bool) -> Bool {
-        DockMagnification.isActive(setting: setting, editing: editing, openPanel: openWidgetID, pointer: pointer)
+        DockMagnification.isActive(setting: setting, editing: editing, held: heldAtRest, openPanel: openWidgetID,
+                                   pointer: pointer)
+    }
+
+    /// Start of a step of the mouse loop: takes in the panel open on this dock, lets go of the click that closed
+    /// one once it has been handled, and says whether the active zone includes the magnified icons' overflow.
+    func follow(openPanel: String?, clickPending: Bool, overPreview: Bool) -> Bool {
+        if openPanel != openWidgetID { openWidgetID = openPanel }
+        // After `openWidgetID`: when one panel follows another, the icons don't flash magnified in between.
+        if heldAtRest, !clickPending { heldAtRest = false }
+        return openWidgetID == nil && !heldAtRest && (pointer != nil || overPreview)
+    }
+
+    /// End of the step: the pointer it found. With a menu open it stays as it was.
+    func track(_ found: CGPoint?, frozen: Bool) {
+        if !frozen, found != pointer { pointer = found }
     }
 
     /// The scale of each item, in the order given.
