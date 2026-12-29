@@ -368,6 +368,15 @@ private let restart = ["killall", "Dock"]
         }
     }
 
+    /// Removing the backup must never remove a folder and what is in it.
+    @Test func aFolderInTheBackupPlaceIsLeftAlone() {
+        let dock = FakeDock(["tilesize": 26])
+        let kept = dock.folder.write(["keep"], to: "native-dock-backup.json/kept")
+        NativeDock.restore(dock.system)
+        #expect(dock.commands.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: kept.path))
+    }
+
     @Test func settingsStoredAsTextComeBack() throws {
         let values: [String: Any] = ["tilesize": "36", "magnification": "YES", "autohide": "0", "autohide-delay": "0.25"]
         let dock = FakeDock(values)

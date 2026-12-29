@@ -209,7 +209,8 @@ enum NativeDock {
     }
 
     static func restore(_ system: System = .live) {
-        guard isHidden(system) else { return }
+        // No file to read (none, or a folder in its place): nothing to restore or remove.
+        guard (try? Data(contentsOf: system.backupURL)) != nil else { return }
         let saved = backup(system) ?? Backup(savedKeys: keys)
         for key in saved.keys { write(saved.value(key), key: key, system: system) }
         if saved.keys.allSatisfy({ matches(saved.value($0), system.read($0), key: $0) }) {
