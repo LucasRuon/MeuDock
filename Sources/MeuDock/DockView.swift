@@ -246,7 +246,6 @@ struct DockRootView: View {
                 if let gap = layout.gap, gap.id == entry.id, gap.after != reversed { space }
             }
         }
-        .modifier(DockMagnificationAnimation(active: layout.magnifies(settings.magnify)))
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: entries.map(\.id))
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: layout.gap)
         .padding(DockMetrics.padding)
@@ -254,6 +253,8 @@ struct DockRootView: View {
         .background(DockBarBackground(cornerRadius: (size + DockMetrics.padding * 2) * 0.3, vertical: edge.isVertical,
                                       thickness: size + DockMetrics.padding * 2, revealed: layout.revealed,
                                       pointer: pointerFromBarCenter, seam: layout.seam))
+        // After the background: the bar grows and shrinks on the same curve as the icons.
+        .modifier(DockMagnificationAnimation(active: layout.magnifies(settings.magnify)))
         .modifier(DockTopLayers(edge: edge) {
             // Pets only with the dock at the bottom.
             if settings.pet != .none, !edge.isVertical {
