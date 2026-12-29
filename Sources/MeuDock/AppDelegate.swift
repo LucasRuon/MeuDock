@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var lastLayoutKey = ""
     private var lastSizeKey = ""
     private var lastDisplays: [String: DisplayPrefs] = [:]
+    private let nativeDock = NativeDock.Controller()
     private var appliedTheme: DockTheme?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -30,7 +31,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installSignalHandlers()
         PowerSaver.watch()
         NativeDock.watch()
-        if settings.hideNativeDock { NativeDock.hide() }
         _ = DockStore.shared
         _ = BadgeStore.shared
         WorkspaceStore.shared.registerHotKeys()
@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSLog("MeuDock: accessibility=\(WindowRegistry.isTrusted) screenRecording=\(WindowCapture.hasPermission)")
         applyTheme()
         DisplayWatcher.shared.refresh()
+        updateNativeDock()
         DockStore.shared.rebuild()
         rebuildPanels()
         DesktopSnow.shared.start()
@@ -73,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] _ in
             DisplayWatcher.shared.refresh()
             DockStore.shared.rebuild()
+            self?.updateNativeDock()
             self?.rebuildPanels()
         }
 
@@ -504,10 +506,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Sizes only resize the panels: recreating them would cut off the separator drag.
     private var sizeKey: String { "\(settings.iconSize)|\(settings.magnify)|\(settings.magnifiedSize)" }
 
+    private func updateNativeDock() {
+        nativeDock.update(wanted: settings.hideNativeDock, edge: settings.mainDisplayEdge)
+    }
+
     private func settingsChanged() {
-        if settings.hideNativeDock != NativeDock.isHidden {
-            settings.hideNativeDock ? NativeDock.hide() : NativeDock.restore()
-        }
+        updateNativeDock()
         if settings.displays != lastDisplays {
             lastDisplays = settings.displays
             DockStore.shared.rebuild()

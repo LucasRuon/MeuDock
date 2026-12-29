@@ -121,7 +121,7 @@ Conectar um agente de IA acrescenta hooks ao arquivo de ajustes dele, ao lado do
 
 ## Como o Dock da Apple volta
 
-Para esconder o Dock da Apple, o MeuDock liga a ocultação automática dele com uma espera muito longa, depois de guardar os seus ajustes anteriores em `~/Library/Application Support/MeuDock/`. Esses ajustes são restaurados:
+Para esconder o Dock da Apple, o MeuDock liga a ocultação automática dele com uma espera muito longa. Ele também encolhe o Dock da Apple, desliga a ampliação dele e o põe na borda do MeuDock, para que no Mission Control ele fique atrás da barra do MeuDock. Antes, os seus ajustes anteriores são guardados em `~/Library/Application Support/MeuDock/`, e tudo isso é devolvido:
 
 - quando você sai, em **Sair e voltar ao Dock da Apple**
 - quando o processo recebe SIGTERM, SIGINT ou SIGHUP
@@ -169,6 +169,9 @@ Se o app já foi apagado e o Dock da Apple continua escondido, isto devolve a el
 ```bash
 defaults delete com.apple.dock autohide-delay
 defaults delete com.apple.dock autohide
+defaults delete com.apple.dock tilesize
+defaults delete com.apple.dock magnification
+defaults delete com.apple.dock orientation
 killall Dock
 ```
 

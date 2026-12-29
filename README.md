@@ -121,7 +121,7 @@ Connecting an AI agent adds hooks to that agent's settings file, next to the exi
 
 ## How Apple's Dock comes back
 
-To hide Apple's Dock, MeuDock turns on its auto-hide with a very long delay, after saving your previous settings to `~/Library/Application Support/MeuDock/`. Those settings are restored:
+To hide Apple's Dock, MeuDock turns on its auto-hide with a very long delay. It also shrinks Apple's Dock, turns off its magnification and moves it to MeuDock's edge, so that in Mission Control it stays behind MeuDock's bar. Your previous settings are saved first, to `~/Library/Application Support/MeuDock/`, and all of this is restored:
 
 - when you quit, with **Quit and return to Apple's Dock**
 - when the process receives SIGTERM, SIGINT or SIGHUP
@@ -169,6 +169,9 @@ If the app is already gone and Apple's Dock is still hidden, this brings back Ap
 ```bash
 defaults delete com.apple.dock autohide-delay
 defaults delete com.apple.dock autohide
+defaults delete com.apple.dock tilesize
+defaults delete com.apple.dock magnification
+defaults delete com.apple.dock orientation
 killall Dock
 ```
 
