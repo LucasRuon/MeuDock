@@ -78,8 +78,11 @@ enum NativeDock {
     static var isHidden: Bool { isHidden(.live) }
     static func isHidden(_ system: System) -> Bool { FileManager.default.fileExists(atPath: system.backupURL.path) }
 
+    /// The write end of the watcher's input. It is never written to nor closed while MeuDock lives.
+    private nonisolated(unsafe) static var watchPipe: Pipe?
+
     /// If MeuDock dies without going through the normal exits (crash, Force Quit), a separate `sh`
-    /// waits for the process to vanish and runs `--restore-orphaned-dock`. After a normal exit there is no
+    /// waits for its input to close and runs `--restore-orphaned-dock`. After a normal exit there is no
     /// backup and the restore does nothing.
     static func watch() {
         guard let binary = Bundle.main.executablePath else { return }
@@ -87,8 +90,13 @@ enum NativeDock {
         try? Data(pid.utf8).write(to: System.live.ownerURL, options: .atomic)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 1; done; exec \"$0\" --restore-orphaned-dock \"$1\"",
-                             binary, pid]
+        // `read` sleeps until the kernel closes the pipe, which happens on any death: no polling.
+        process.arguments = ["-c", "read -r _; exec \"$0\" --restore-orphaned-dock \"$1\"", binary, pid]
+        let pipe = Pipe()
+        // No other child (the terminal widget forks) may hold the write end open after MeuDock is gone.
+        _ = fcntl(pipe.fileHandleForWriting.fileDescriptor, F_SETFD, FD_CLOEXEC)
+        watchPipe = pipe
+        process.standardInput = pipe
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try? process.run()

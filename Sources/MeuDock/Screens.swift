@@ -4,15 +4,21 @@ import SwiftUI
 // Screens (F10.5.2): which ones the dock appears on, what each one shows, the question when a new one is
 // connected and the "Screens" panel in Settings.
 
+private nonisolated(unsafe) var screenUUIDKey: UInt8 = 0
+
 extension NSScreen {
     var displayID: CGDirectDisplayID {
         (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
     }
 
-    /// Identity that survives disconnecting and reconnecting.
+    /// Identity that survives disconnecting and reconnecting. Kept on the instance: the dock loop asks for it
+    /// several times a frame, and finding it goes through ColorSync.
     var uuid: String {
+        if let known = objc_getAssociatedObject(self, &screenUUIDKey) as? String { return known }
         guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else { return String(displayID) }
-        return CFUUIDCreateString(nil, uuid) as String
+        let found = CFUUIDCreateString(nil, uuid) as String
+        objc_setAssociatedObject(self, &screenUUIDKey, found, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return found
     }
 
     var isBuiltin: Bool { CGDisplayIsBuiltin(displayID) != 0 }
