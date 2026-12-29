@@ -284,6 +284,8 @@ private let restart = ["killall", "Dock"]
         #expect(settings.mainDisplayEdge(screens: ["a", "b"], shown: ["a", "b"]) == .left)
         #expect(settings.mainDisplayEdge(screens: ["c", "b"], shown: ["c"]) == .bottom)
         #expect(settings.mainDisplayEdge(screens: ["a", "b"], shown: ["b"]) == nil)
+        settings.edge = .right
+        #expect(settings.mainDisplayEdge(screens: ["c", "b"], shown: ["c"]) == .right)
         let dock = FakeDock()
         NativeDock.hide(dock.system, edge: settings.mainDisplayEdge(screens: ["a", "b"], shown: ["a", "b"]))
         dock.commands = []
@@ -322,6 +324,9 @@ private let restart = ["killall", "Dock"]
         _ = NSApplication.shared
         let base = Int(CGWindowLevelForKey(.dockWindow))
         #expect(DockWindowLevels.bar.rawValue == base + 1)
+        let bar = DockPanelController.makePanel()
+        #expect(bar.level.rawValue == base + 1)
+        #expect(!bar.isVisible)
         let preview = WindowPreviewController()
         #expect(preview.panel.level.rawValue == base + 2)
         let context = try #require(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8,
@@ -333,5 +338,89 @@ private let restart = ["killall", "Dock"]
         #expect(overlay.animationPanel.level.rawValue == base + 2)
         #expect(overlay.backgroundPanel?.level.rawValue == base - 1)
         #expect(try #require(overlay.backgroundPanel).level.rawValue < DockWindowLevels.bar.rawValue)
+    }
+
+    @Test func onlyTheFiveKeysAreEverTouched() throws {
+        let keys = ["autohide", "autohide-delay", "tilesize", "magnification", "orientation"]
+        for savedKeys in [[], ["autohide"], ["persistent-apps"], keys + ["persistent-apps"]] {
+            let valid = savedKeys == keys + ["persistent-apps"]
+            let data = try JSONSerialization.data(withJSONObject: ["savedKeys": savedKeys, "tilesize": 26])
+            for hiding in [false, true] {
+                let dock = FakeDock(["tilesize": 36, "persistent-apps": "keep"])
+                try data.write(to: dock.backupURL)
+                if hiding {
+                    NativeDock.hide(dock.system)
+                    if valid { #expect(try Data(contentsOf: dock.backupURL) == data) }
+                    else { #expect(try dock.saved()["tilesize"] as? Int == 36) }
+                }
+                NativeDock.restore(dock.system)
+                #expect(dock.commands.filter { $0.first == "defaults" }.allSatisfy { keys.contains($0[3]) })
+                #expect(dock.values["persistent-apps"] as? String == "keep")
+                #expect(!NativeDock.isHidden(dock.system))
+                if valid || hiding {
+                    #expect((dock.values["tilesize"] as? NSNumber)?.intValue == (valid ? 26 : 36))
+                } else {
+                    #expect(keys.allSatisfy { dock.values[$0] == nil })
+                    #expect(dock.commands == keys.map { ["defaults", "delete", "com.apple.dock", $0] } + [restart])
+                }
+                #expect(dock.restarts == (hiding ? 2 : 1))
+            }
+        }
+    }
+
+    @Test func settingsStoredAsTextComeBack() throws {
+        let values: [String: Any] = ["tilesize": "36", "magnification": "YES", "autohide": "0", "autohide-delay": "0.25"]
+        let dock = FakeDock(values)
+        NativeDock.hide(dock.system)
+        NativeDock.restore(dock.system)
+        #expect((dock.values["tilesize"] as? NSNumber)?.intValue == 36)
+        #expect(dock.values["magnification"] as? Bool == true)
+        #expect(dock.values["autohide"] as? Bool == false)
+        #expect((dock.values["autohide-delay"] as? NSNumber)?.floatValue == 0.25)
+        #expect(!NativeDock.isHidden(dock.system))
+        // A readback may still be text even when defaults accepted the typed write.
+        let text = FakeDock(values)
+        var system = text.system
+        system.read = { key in
+            guard let value = text.values[key] else { return nil }
+            return String(describing: value)
+        }
+        NativeDock.hide(system)
+        NativeDock.restore(system)
+        #expect(!NativeDock.isHidden(system))
+        #expect((text.values["tilesize"] as? NSNumber)?.intValue == 36)
+        for (value, expected) in [("true", true), ("1", true), ("false", false), ("NO", false)] {
+            let boolean = FakeDock(["autohide": value, "magnification": value])
+            NativeDock.hide(boolean.system)
+            NativeDock.restore(boolean.system)
+            #expect(boolean.values["autohide"] as? Bool == expected)
+            #expect(boolean.values["magnification"] as? Bool == expected)
+        }
+    }
+
+    @Test func theAppHidesOnceAndRestoresALeftoverBackup() {
+        let dock = FakeDock(["tilesize": 26])
+        let app = NativeDock.Controller()
+        app.update(wanted: true, edge: .left, system: dock.system)
+        #expect(dock.restarts == 1)
+        #expect(dock.values["orientation"] as? String == "left")
+        dock.commands = []
+        for _ in 0..<5 { app.update(wanted: true, edge: .left, system: dock.system) }
+        #expect(dock.commands.isEmpty)
+        let nextLaunch = NativeDock.Controller()
+        nextLaunch.update(wanted: false, edge: .bottom, system: dock.system)
+        #expect(dock.restarts == 1)
+        #expect((dock.values["tilesize"] as? NSNumber)?.intValue == 26)
+        #expect(!NativeDock.isHidden(dock.system))
+        dock.commands = []
+        for _ in 0..<5 { nextLaunch.update(wanted: false, edge: .bottom, system: dock.system) }
+        #expect(dock.commands.isEmpty)
+        app.update(wanted: true, edge: .left, system: dock.system)
+        dock.failedKey = "tilesize"
+        app.update(wanted: false, edge: .left, system: dock.system)
+        #expect(NativeDock.isHidden(dock.system))
+        dock.commands = []
+        for _ in 0..<5 { app.update(wanted: false, edge: .left, system: dock.system) }
+        #expect(dock.commands.isEmpty)
     }
 }

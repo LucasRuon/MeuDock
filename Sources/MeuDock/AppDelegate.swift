@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var lastLayoutKey = ""
     private var lastSizeKey = ""
     private var lastDisplays: [String: DisplayPrefs] = [:]
-    private var lastNativeDockWanted: Bool?
+    private let nativeDock = NativeDock.Controller()
     private var appliedTheme: DockTheme?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -31,7 +31,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installSignalHandlers()
         PowerSaver.watch()
         NativeDock.watch()
-        updateNativeDock()
         _ = DockStore.shared
         _ = BadgeStore.shared
         WorkspaceStore.shared.registerHotKeys()
@@ -58,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSLog("MeuDock: accessibility=\(WindowRegistry.isTrusted) screenRecording=\(WindowCapture.hasPermission)")
         applyTheme()
         DisplayWatcher.shared.refresh()
+        updateNativeDock()
         DockStore.shared.rebuild()
         rebuildPanels()
         DesktopSnow.shared.start()
@@ -507,9 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var sizeKey: String { "\(settings.iconSize)|\(settings.magnify)|\(settings.magnifiedSize)" }
 
     private func updateNativeDock() {
-        NativeDock.update(wanted: settings.hideNativeDock, previous: lastNativeDockWanted,
-                          edge: settings.mainDisplayEdge)
-        lastNativeDockWanted = settings.hideNativeDock
+        nativeDock.update(wanted: settings.hideNativeDock, edge: settings.mainDisplayEdge)
     }
 
     private func settingsChanged() {

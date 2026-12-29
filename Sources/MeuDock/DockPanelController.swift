@@ -95,17 +95,13 @@ final class DockPanelController: NSObject {
     private var debugHoverWork: DispatchWorkItem?
     private var debugHoverObserver: NSObjectProtocol?
 
-    init(screen: NSScreen) {
-        self.screen = screen
-        edge = DockSettings.shared.edge(for: screen)
-        panel = DockPanel(
+    static func makePanel() -> DockPanel {
+        let panel = DockPanel(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        host = DockHostingView(rootView: DockRootView(store: store, settings: settings, layout: layout, edge: edge, screen: screen, badges: BadgeStore.shared, minimized: MinimizedWindowStore.shared))
-        super.init()
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -115,6 +111,15 @@ final class DockPanelController: NSObject {
         panel.hidesOnDeactivate = false
         panel.acceptsMouseMovedEvents = true
         panel.ignoresMouseEvents = true
+        return panel
+    }
+
+    init(screen: NSScreen) {
+        self.screen = screen
+        edge = DockSettings.shared.edge(for: screen)
+        panel = Self.makePanel()
+        host = DockHostingView(rootView: DockRootView(store: store, settings: settings, layout: layout, edge: edge, screen: screen, badges: BadgeStore.shared, minimized: MinimizedWindowStore.shared))
+        super.init()
         layout.iconSize = DockFit.iconSize(entries: entries, screen: screen)
         host.controller = self
         layout.press = { [weak self] id in

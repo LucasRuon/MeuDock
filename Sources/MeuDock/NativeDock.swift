@@ -3,6 +3,15 @@ import Foundation
 /// Hides and restores the Apple Dock. The backup is kept in a file to survive crashes:
 /// while it exists, the Apple Dock is changed by us.
 enum NativeDock {
+    final class Controller {
+        private var previous: Bool?
+
+        func update(wanted: Bool, edge: DockEdge?, system: System = .live) {
+            NativeDock.update(wanted: wanted, previous: previous, edge: edge, system: system)
+            previous = wanted
+        }
+    }
+
     private struct Backup: Codable {
         var autohide: Bool?
         var autohideDelay: Double?
@@ -11,7 +20,7 @@ enum NativeDock {
         var orientation: String?
         var savedKeys: [String]?
 
-        var keys: [String] { savedKeys ?? ["autohide", "autohide-delay"] }
+        var keys: [String] { savedKeys == nil ? ["autohide", "autohide-delay"] : NativeDock.keys }
         func value(_ key: String) -> Any? {
             switch key {
             case "autohide": return autohide
@@ -94,14 +103,33 @@ enum NativeDock {
 
     private static func backup(_ system: System) -> Backup? {
         guard let data = try? Data(contentsOf: system.backupURL) else { return nil }
-        return try? JSONDecoder().decode(Backup.self, from: data)
+        guard let saved = try? JSONDecoder().decode(Backup.self, from: data) else { return nil }
+        // Incomplete inventories are damaged; extra keys never grant access to other preferences.
+        if let inventory = saved.savedKeys, !Set(keys).isSubset(of: Set(inventory)) { return nil }
+        return saved
+    }
+
+    private static func number(_ value: Any?) -> Double? {
+        if let number = value as? NSNumber { return number.doubleValue }
+        guard let text = value as? String else { return nil }
+        return Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private static func boolean(_ value: Any?) -> Bool? {
+        if let number = value as? NSNumber { return number.boolValue }
+        guard let text = value as? String else { return nil }
+        switch text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "yes", "true", "y", "t": return true
+        case "no", "false", "n", "f": return false
+        default: return number(text).map { $0 != 0 }
+        }
     }
 
     private static func current(_ system: System) -> Backup {
-        Backup(autohide: (system.read("autohide") as? NSNumber)?.boolValue,
-               autohideDelay: (system.read("autohide-delay") as? NSNumber)?.doubleValue,
-               tilesize: (system.read("tilesize") as? NSNumber)?.doubleValue,
-               magnification: (system.read("magnification") as? NSNumber)?.boolValue,
+        Backup(autohide: boolean(system.read("autohide")),
+               autohideDelay: number(system.read("autohide-delay")),
+               tilesize: number(system.read("tilesize")),
+               magnification: boolean(system.read("magnification")),
                orientation: system.read("orientation") as? String, savedKeys: keys)
     }
 
@@ -131,10 +159,10 @@ enum NativeDock {
         switch key {
         case "orientation": return expected as? String == actual as? String
         case "autohide", "magnification":
-            return (expected as? NSNumber)?.boolValue == (actual as? NSNumber)?.boolValue
+            return boolean(expected) == boolean(actual)
         default:
             // defaults -float stores single precision, even when the original read was a Double.
-            return (expected as? NSNumber)?.floatValue == (actual as? NSNumber)?.floatValue
+            return number(expected).map { Float($0) } == number(actual).map { Float($0) }
         }
     }
 
