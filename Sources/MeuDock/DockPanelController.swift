@@ -150,7 +150,7 @@ final class DockPanelController: NSObject {
                 return event
             },
         ].compactMap { $0 }
-        if ProcessInfo.processInfo.environment["MEUDOCK_DEBUG"] != nil {
+        if Self.debug {
             // Testing without touching the mouse: distributed notification "MeuDock.debugPreview" with the app path.
             debugObserver = DistributedNotificationCenter.default().addObserver(
                 forName: Notification.Name("MeuDock.debugPreview"), object: nil, queue: .main
@@ -269,6 +269,9 @@ final class DockPanelController: NSObject {
 
     // MARK: Mouse loop (called ~60x per second)
 
+    /// Read once: `ProcessInfo.environment` rebuilds the whole dictionary on every access.
+    private static let debug = ProcessInfo.processInfo.environment["MEUDOCK_DEBUG"] != nil
+
     func tick() {
         fit()
         let mouse = debugHover.flatMap { Date() < $0.until ? $0.point : nil } ?? NSEvent.mouseLocation
@@ -334,7 +337,7 @@ final class DockPanelController: NSObject {
             layout.pet.pointerMoved(CGPoint(x: point.x - layout.barFrame.minX,
                                             y: point.y - layout.barFrame.minY + PetStage.height))
         }
-        if ProcessInfo.processInfo.environment["MEUDOCK_DEBUG"] != nil, Int(Date().timeIntervalSince1970 * 60) % 60 == 0 {
+        if Self.debug, Int(Date().timeIntervalSince1970 * 60) % 60 == 0 {
             NSLog("MeuDock debug mouse=\(mouse) local=\(point) panel=\(panel.frame) bar=\(layout.barFrame) active=\(activeRect()) over=\(over) frames=\(layout.frames.count) hovered=\(hovered ?? "-") item=\(hovered.flatMap { layout.frames[$0] } ?? .zero) label=\(layout.labelFrame)")
         }
         if hovered != layout.hoveredID { layout.hoveredID = hovered }
