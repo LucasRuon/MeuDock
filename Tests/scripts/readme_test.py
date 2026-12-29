@@ -53,6 +53,30 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
+# What the documentation says MeuDock does to Apple's Dock besides hiding it, and that it is all undone.
+DOCK_CHANGES = {
+    'en': {
+        'shrinks it': r'\bshrinks\b',
+        'turns off its magnification': r'\bturns off (its |the |Apple\'s Dock )?magnification\b',
+        'moves it to the edge of MeuDock': r'\b(MeuDock\'s edge|edge of MeuDock)\b',
+        'restores all of it': r'\b(all of (it|this|that)|everything)\b[^.:]*\b(restored|given back)\b',
+    },
+    'pt-BR': {
+        'shrinks it': r'\bencolhe\b',
+        'turns off its magnification': r'\bdesliga a ampliação\b',
+        'moves it to the edge of MeuDock': r'\bborda do MeuDock\b',
+        'restores all of it': r'\btudo( isso)?\b[^.:]*\b(devolvido|restaurado)\b',
+    },
+}
+# The paragraph of the site about the way back, in each language.
+SITE_BACK_INTRO = {
+    'en': ('site/index.html', r'data-i18n="back_intro">(.*?)</p>'),
+    'pt-BR': ('site/pt.js', r"'back_intro': '((?:\\.|[^'\\])*)'"),
+}
+# Every setting of Apple's Dock that MeuDock writes, then the restart that applies their removal.
+DOCK_RECOVERY = [f'defaults delete com.apple.dock {key}'
+                 for key in ('autohide-delay', 'autohide', 'tilesize', 'magnification', 'orientation')]
+DOCK_RESTART = 'killall Dock'
 PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 FENCE = re.compile(r'^```.*?^```', re.M | re.S)
 
@@ -139,6 +163,25 @@ class ReadmeTests(unittest.TestCase):
             content = (ROOT / name).read_text(encoding='utf-8').lower()
             for phrase in NOT_PUBLIC.values():
                 self.assertNotIn(phrase.lower(), content, name)
+
+    def test_says_what_changes_in_apples_dock(self):
+        for language, readme in READMES.items():
+            name, pattern = SITE_BACK_INTRO[language]
+            intro = re.search(pattern, (ROOT / name).read_text(encoding='utf-8'))
+            self.assertIsNotNone(intro, f'{name} has no back_intro')
+            section = dict(sections(read(language)))[SECTIONS[language][5]]
+            for place, text in ((readme, section), (name, intro.group(1).replace("\\'", "'"))):
+                for fact, expected in DOCK_CHANGES[language].items():
+                    self.assertRegex(text, expected, f'{place} does not say that MeuDock {fact}')
+
+            blocks = [block.splitlines()[1:-1] for block in FENCE.findall(read(language))]
+            manual = [lines for lines in blocks if any('com.apple.dock' in line for line in lines)]
+            self.assertEqual(len(manual), 1, f'{readme}: one block of manual Dock commands')
+            commands = manual[0]
+            for command in [*DOCK_RECOVERY, DOCK_RESTART]:
+                self.assertIn(command, commands, readme)
+            for command in DOCK_RECOVERY:
+                self.assertLess(commands.index(command), commands.index(DOCK_RESTART), f'{readme}: {command}')
 
     def test_license_section_says_mit(self):
         for language, readme in READMES.items():

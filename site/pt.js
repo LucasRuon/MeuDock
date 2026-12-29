@@ -192,7 +192,7 @@ window.MeuDockPT = {
   'perm_folders_for': 'Arquivos recentes, busca de arquivos e histórico de capturas.',
   'permissions_others': 'Outros pedidos podem aparecer: notificações, se você ligar os avisos como notificações do macOS; acesso a dados de outro app, se você fixar perfis de navegador ou abrir o menu de um navegador no dock; e acesso ao Keychain, se o widget de uso de IA ler o login que outra ferramenta guardou lá.',
   'back_title': 'Como o Dock da Apple volta',
-  'back_intro': 'Para esconder o Dock da Apple, o MeuDock liga a ocultação automática dele com uma espera muito longa, depois de guardar os seus ajustes. Eles são restaurados:',
+  'back_intro': 'Para esconder o Dock da Apple, o MeuDock liga a ocultação automática dele com uma espera muito longa. Ele também encolhe o Dock da Apple, desliga a ampliação dele e o põe na borda do MeuDock, para que no Mission Control ele fique atrás da barra do MeuDock. Antes, os seus ajustes são guardados, e tudo isso é devolvido:',
   'way_quit': 'Quando você sai',
   'way_quit_text': 'Em Sair e voltar ao Dock da Apple.',
   'way_signal': 'Com um sinal',
