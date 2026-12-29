@@ -269,12 +269,33 @@ final class DockPanelController: NSObject {
 
     // MARK: Mouse loop (called ~60x per second)
 
+    /// At rest, one frame in this many does the work: enough to pick up what changed without the mouse.
+    static let restingStride = 6
+    private var restedFrames = 0
+    private var lastMouse = NSPoint.zero
+    private var wasAway = false
+
+    /// A pointer that stays put, or that keeps moving away from the dock, with nothing in progress.
+    static func isResting(still: Bool, away: Bool, busy: Bool) -> Bool { !busy && (still || away) }
+
     /// Read once: `ProcessInfo.environment` rebuilds the whole dictionary on every access.
     private static let debug = ProcessInfo.processInfo.environment["MEUDOCK_DEBUG"] != nil
 
     func tick() {
-        fit()
         let mouse = debugHover.flatMap { Date() < $0.until ? $0.point : nil } ?? NSEvent.mouseLocation
+        let away = !panel.frame.contains(mouse) && !atRevealEdge(mouse)
+        // Nothing in progress, and a pointer that cannot change what the last full step decided.
+        let resting = Self.isResting(still: mouse == lastMouse, away: away && wasAway,
+                                     busy: NSEvent.pressedMouseButtons != 0 || isDragging || externalDrag || resize != nil
+                                         || previews.isVisible || previewCandidate != nil || debugHover != nil)
+        if resting, restedFrames < Self.restingStride - 1 {
+            restedFrames += 1
+            return
+        }
+        restedFrames = 0
+        lastMouse = mouse
+        wasAway = away
+        fit()
         let point = local(fromScreen: mouse)
         let overPreview = previews.isVisible && previews.frame.insetBy(dx: -4, dy: -4).contains(mouse)
         let widgetOpen = openWidgetHere
