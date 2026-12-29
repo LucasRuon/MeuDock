@@ -197,7 +197,7 @@ final class ClipboardSettings: ObservableObject {
 
     private init() {
         store.register(defaults: [
-            "clipEnabled": true,
+            "clipEnabled": false,
             "clipPaused": false,
             "clipShortcut": ClipShortcut.controlCommandV.rawValue,
             "clipRetention": ClipRetention.month.rawValue,

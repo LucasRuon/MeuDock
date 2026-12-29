@@ -394,7 +394,7 @@ private struct AgentsLimitsPage: View {
                 AgentsBlock { detail(selected) }
             }
         } else {
-            Text("No provider enabled. Pick one in Settings, Agents pane.").dockFont(.callout).foregroundStyle(.secondary)
+            AIProviderChooser()
         }
     }
 

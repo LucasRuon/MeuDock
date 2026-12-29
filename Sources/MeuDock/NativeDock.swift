@@ -73,10 +73,13 @@ enum NativeDock {
 
     static func hide(_ system: System = .live) {
         if !isHidden(system) {
-            let backup = Backup(
+            var backup = Backup(
                 autohide: (system.read("autohide") as? NSNumber)?.boolValue,
                 autohideDelay: (system.read("autohide-delay") as? NSNumber)?.doubleValue
             )
+            // Our own delay with no backup (it was deleted while hidden) is not what the person had:
+            // restoring goes back to Apple's defaults instead of hiding the Dock for good.
+            if (backup.autohideDelay ?? 0) >= 1000 { backup = Backup(autohide: nil, autohideDelay: nil) }
             // Without the backup on disk there is no way back: the Apple Dock stays as it is.
             guard let data = try? JSONEncoder().encode(backup),
                   (try? data.write(to: system.backupURL, options: .atomic)) != nil else { return }
@@ -87,8 +90,9 @@ enum NativeDock {
     }
 
     static func restore(_ system: System = .live) {
-        guard let data = try? Data(contentsOf: system.backupURL),
-              let backup = try? JSONDecoder().decode(Backup.self, from: data) else { return }
+        guard let data = try? Data(contentsOf: system.backupURL) else { return }
+        // A damaged backup still says the Dock is hidden: Apple's defaults bring it back.
+        let backup = (try? JSONDecoder().decode(Backup.self, from: data)) ?? Backup(autohide: nil, autohideDelay: nil)
         if let value = backup.autohide {
             system.defaults(["write", "com.apple.dock", "autohide", "-bool", value ? "true" : "false"])
         } else {

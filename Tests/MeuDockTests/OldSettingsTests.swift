@@ -64,13 +64,23 @@ import Testing
         #expect(widgets.map(\.rawValue) == ["clock", "clock.dayRing", "timers.focus#2"])
     }
 
-    @Test func newProviderIsOnInAnOldChoice() {
-        #expect(AIUsageStore.enabledProviders(saved: nil, known: nil) == AIProvider.allCases)
-        // Saved before the list of known ones existed: they were the first four.
-        let old = AIUsageStore.enabledProviders(saved: ["codex"], known: nil)
-        #expect(old.contains(.codex) && old.contains(.grok))
-        #expect(!old.contains(.claude) && !old.contains(.cursor))
-        let current = AIUsageStore.enabledProviders(saved: ["codex"], known: AIProvider.allCases.map(\.rawValue))
-        #expect(current == [.codex])
+    @Test func onlyPickedProvidersAreRead() {
+        #expect(AIUsageStore.enabledProviders(saved: nil).isEmpty)
+        #expect(AIUsageStore.enabledProviders(saved: ["codex", "gone"]) == [.codex])
+    }
+
+    @Test func installsThatUseTheWidgetsKeepThemOn() {
+        let test = TestDefaults()
+        DockSettings.settlePrivacyDefaults(test.store, saved: ["dockWidgets": ["clipboard.quickCopies", "aiUsage"]])
+        #expect(test.store.bool(forKey: "clipEnabled"))
+        #expect(test.store.stringArray(forKey: "aiProviders") == AIProvider.allCases.map(\.rawValue))
+    }
+
+    @Test func otherInstallsStartOff() {
+        let test = TestDefaults()
+        DockSettings.settlePrivacyDefaults(test.store, saved: ["dockWidgets": ["clock"]])
+        #expect(test.store.object(forKey: "clipEnabled") == nil)
+        #expect(test.store.object(forKey: "aiProviders") == nil)
+        #expect(test.store.integer(forKey: "privacyVersion") == 1)
     }
 }

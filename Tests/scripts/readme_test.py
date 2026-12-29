@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[2]
 READMES = {'en': 'README.md', 'pt-BR': 'README.pt-BR.md'}
 SECTIONS = {
     'en': ['What it is', 'Features', 'Installation', 'First launch', 'Permissions',
-           "How Apple's Dock comes back", 'Build and test', 'Licenses'],
+           "How Apple's Dock comes back", 'Privacy', 'Updates and uninstall', 'Build and test', 'Licenses'],
     'pt-BR': ['O que é', 'Recursos', 'Instalação', 'Primeira abertura', 'Permissões',
-              'Como o Dock da Apple volta', 'Compilar e testar', 'Licenças'],
+              'Como o Dock da Apple volta', 'Privacidade', 'Atualizar e desinstalar', 'Compilar e testar', 'Licenças'],
 }
 # Frequent words that belong to one language only.
 COMMON_WORDS = {

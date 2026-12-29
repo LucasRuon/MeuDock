@@ -92,6 +92,8 @@ struct AgentPrompt: Identifiable {
     var deadline: Date?
     var questions: [Question] = []
     var hasSuggestions = false
+    /// What "Always for this session" would allow.
+    var grants = ""
     /// Claude Code's suggestion turns on accept-edits mode, not just a rule.
     var suggestsMode = false
 }
@@ -539,6 +541,7 @@ final class AgentStore: ObservableObject {
         }
         let suggestions = Self.sessionSuggestions(payload)
         prompt.hasSuggestions = !suggestions.isEmpty
+        prompt.grants = Self.grants(suggestions)
         prompt.suggestsMode = suggestions.contains { $0["type"] as? String == "setMode" }
         // With the session's terminal in front, the user is already looking: the terminal asks right away.
         let terminalInFront = session.terminalPid != nil
@@ -805,7 +808,23 @@ final class AgentStore: ObservableObject {
         // Codex patch: the text itself already carries the files and the changes.
         if let patch = input["patch"] as? String, !patch.isEmpty { return patch }
         guard !input.isEmpty, let data = try? JSONSerialization.data(withJSONObject: input, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return "" }
-        return String(decoding: data, as: UTF8.self)
+        let text = String(decoding: data, as: UTF8.self)
+        // Sorted keys put `content` before `file_path`: the destination goes first, where it is seen.
+        guard let path = (input["file_path"] ?? input["notebook_path"]) as? String, !path.isEmpty else { return text }
+        return path + "\n\n" + text
+    }
+
+    /// Rules, folders and mode of the suggestions, as Claude Code writes them.
+    nonisolated static func grants(_ suggestions: [[String: Any]]) -> String {
+        suggestions.flatMap { item -> [String] in
+            let rules = (item["rules"] as? [[String: Any]] ?? []).compactMap { rule -> String? in
+                guard let tool = rule["toolName"] as? String else { return nil }
+                return (rule["ruleContent"] as? String).map { "\(tool)(\($0))" } ?? tool
+            }
+            let folders = item["directories"] as? [String] ?? []
+            let mode = (item["mode"] as? String).map { [$0] } ?? []
+            return rules + folders + mode
+        }.joined(separator: ", ")
     }
 
     /// The permissions Claude Code suggests, valid for the session only (it tends to suggest
@@ -1201,6 +1220,8 @@ struct AgentPromptCard: View {
     @State private var picks: [UUID: Set<String>] = [:]
     /// In private mode, "Show this request" opens only this card.
     @State private var revealed = false
+    /// The end of the request has been on screen: only then can it be allowed.
+    @State private var seenEnd = false
 
     private var hidden: Bool { store.privateMode && !revealed }
 
@@ -1230,18 +1251,34 @@ struct AgentPromptCard: View {
                 Text(prompt.tool).dockFont(.caption.weight(.medium))
                 if !hidden, !prompt.full.isEmpty {
                     ViewThatFits(in: .vertical) {
-                        requestText
-                        ScrollView { requestText }
+                        requestText.onAppear { seenEnd = true }
+                        ScrollView {
+                            requestText.onGeometryChange(for: Bool.self) { proxy in
+                                proxy.bounds(of: .scrollView).map { $0.maxY >= proxy.size.height - 2 } ?? false
+                            } action: { atEnd in
+                                if atEnd { seenEnd = true }
+                            }
+                        }
                     }
                         .frame(maxHeight: 160)
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
                 }
+                let unread = hidden || (!prompt.full.isEmpty && !seenEnd)
                 if store.canAnswer(prompt) {
+                    if unread, !hidden {
+                        Label("Scroll to the end of the request to allow it.", systemImage: "arrow.down")
+                            .dockFont(.caption).foregroundStyle(.orange)
+                    }
+                    if prompt.hasSuggestions, !prompt.grants.isEmpty, !hidden {
+                        Text("Always allows: \(prompt.grants)")
+                            .dockFont(.caption2).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack {
-                        Button("Allow") { store.approve(prompt) }.buttonStyle(.borderedProminent).disabled(hidden)
+                        Button("Allow") { store.approve(prompt) }.buttonStyle(.borderedProminent).disabled(unread)
                         if prompt.hasSuggestions {
                             Button(prompt.suggestsMode ? "Accept edits for this session" : "Always for this session") { store.approve(prompt, always: true) }
-                                .disabled(hidden)
+                                .disabled(unread)
                         }
                         Button("Deny") { store.deny(prompt) }
                         Spacer()

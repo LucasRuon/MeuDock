@@ -230,7 +230,9 @@ struct TourView: View {
         let terminal = TerminalSettings.shared.shortcut
         return TourCard {
             TourRow(symbol: "doc.on.clipboard", title: String(localized: "Clipboard"),
-                    detail: String(localized: "What you copied earlier, back again."),
+                    detail: clipboard == .none && !ClipboardSettings.shared.enabled
+                        ? String(localized: "What you copied earlier, back again. Off until you turn it on.")
+                        : String(localized: "What you copied earlier, back again."),
                     mark: clipboard == .none ? nil : clipboard.title)
             TourRow(symbol: "apple.terminal", title: "Terminal",
                     detail: String(localized: "A shell in a panel above the dock."),
