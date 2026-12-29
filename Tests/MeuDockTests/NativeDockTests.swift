@@ -377,6 +377,17 @@ private let restart = ["killall", "Dock"]
         #expect(FileManager.default.fileExists(atPath: kept.path))
     }
 
+    /// A backup that is there but cannot be read still says the Dock is hidden.
+    @Test func backupWithoutReadPermissionBringsBackAppleDefaults() throws {
+        let dock = FakeDock(["tilesize": 26])
+        NativeDock.hide(dock.system)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: dock.backupURL.path)
+        NativeDock.restore(dock.system)
+        #expect(dock.values.isEmpty)
+        #expect(dock.restarts == 2)
+        #expect(!NativeDock.isHidden(dock.system))
+    }
+
     @Test func settingsStoredAsTextComeBack() throws {
         let values: [String: Any] = ["tilesize": "36", "magnification": "YES", "autohide": "0", "autohide-delay": "0.25"]
         let dock = FakeDock(values)

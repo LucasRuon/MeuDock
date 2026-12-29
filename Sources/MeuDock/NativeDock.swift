@@ -209,8 +209,9 @@ enum NativeDock {
     }
 
     static func restore(_ system: System = .live) {
-        // No file to read (none, or a folder in its place): nothing to restore or remove.
-        guard (try? Data(contentsOf: system.backupURL)) != nil else { return }
+        // Nothing there, or a folder in its place, which must not be removed.
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: system.backupURL.path, isDirectory: &isFolder), !isFolder.boolValue else { return }
         let saved = backup(system) ?? Backup(savedKeys: keys)
         for key in saved.keys { write(saved.value(key), key: key, system: system) }
         if saved.keys.allSatisfy({ matches(saved.value($0), system.read($0), key: $0) }) {
