@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var lastLayoutKey = ""
     private var lastSizeKey = ""
     private var lastDisplays: [String: DisplayPrefs] = [:]
+    private var lastNativeDockWanted: Bool?
     private var appliedTheme: DockTheme?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -30,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installSignalHandlers()
         PowerSaver.watch()
         NativeDock.watch()
-        if settings.hideNativeDock { NativeDock.hide() }
+        updateNativeDock()
         _ = DockStore.shared
         _ = BadgeStore.shared
         WorkspaceStore.shared.registerHotKeys()
@@ -73,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] _ in
             DisplayWatcher.shared.refresh()
             DockStore.shared.rebuild()
+            self?.updateNativeDock()
             self?.rebuildPanels()
         }
 
@@ -504,10 +506,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Sizes only resize the panels: recreating them would cut off the separator drag.
     private var sizeKey: String { "\(settings.iconSize)|\(settings.magnify)|\(settings.magnifiedSize)" }
 
+    private func updateNativeDock() {
+        NativeDock.update(wanted: settings.hideNativeDock, previous: lastNativeDockWanted,
+                          edge: settings.mainDisplayEdge)
+        lastNativeDockWanted = settings.hideNativeDock
+    }
+
     private func settingsChanged() {
-        if settings.hideNativeDock != NativeDock.isHidden {
-            settings.hideNativeDock ? NativeDock.hide() : NativeDock.restore()
-        }
+        updateNativeDock()
         if settings.displays != lastDisplays {
             lastDisplays = settings.displays
             DockStore.shared.rebuild()

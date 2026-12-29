@@ -327,8 +327,8 @@ final class MinimizeOverlay: NSObject {
     private let window: NSRect
     private let effect: MinimizeEffect
     private let edge: DockEdge
-    private let backgroundPanel: NSPanel?
-    private let animationPanel: NSPanel
+    let backgroundPanel: NSPanel?
+    let animationPanel: NSPanel
     private var strips: [CALayer] = []
     private var link: CADisplayLink?
     private var startTime: CFTimeInterval = 0
@@ -341,9 +341,8 @@ final class MinimizeOverlay: NSObject {
         self.window = window
         self.effect = effect
         self.edge = edge
-        let dockLevel = Int(CGWindowLevelForKey(.dockWindow))
         if let (picture, rect) = background {
-            let panel = Self.makePanel(frame: rect, level: dockLevel - 1)
+            let panel = Self.makePanel(frame: rect, level: DockWindowLevels.frozenBackground.rawValue)
             panel.contentView?.layer?.contents = picture
             panel.contentView?.layer?.contentsGravity = .resize
             backgroundPanel = panel
@@ -354,7 +353,7 @@ final class MinimizeOverlay: NSObject {
         // that spans several to another screen.
         let center = NSPoint(x: window.midX, y: window.midY)
         let screen = NSScreen.screens.first { $0.frame.contains(center) } ?? NSScreen.screens.first
-        animationPanel = Self.makePanel(frame: screen?.frame ?? window, level: dockLevel + 1)
+        animationPanel = Self.makePanel(frame: screen?.frame ?? window, level: DockWindowLevels.aboveBar.rawValue)
         super.init()
         guard let root = animationPanel.contentView?.layer else { return }
         let count = effect == .scale ? 1 : 64

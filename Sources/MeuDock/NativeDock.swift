@@ -6,6 +6,22 @@ enum NativeDock {
     private struct Backup: Codable {
         var autohide: Bool?
         var autohideDelay: Double?
+        var tilesize: Double?
+        var magnification: Bool?
+        var orientation: String?
+        var savedKeys: [String]?
+
+        var keys: [String] { savedKeys ?? ["autohide", "autohide-delay"] }
+        func value(_ key: String) -> Any? {
+            switch key {
+            case "autohide": return autohide
+            case "autohide-delay": return autohideDelay
+            case "tilesize": return tilesize
+            case "magnification": return magnification
+            case "orientation": return orientation
+            default: return nil
+            }
+        }
     }
 
     /// What the swap touches: the files folder, the Dock settings and the commands. The tests pass
@@ -31,8 +47,11 @@ enum NativeDock {
                 process.arguments = args
                 process.standardOutput = FileHandle.nullDevice
                 process.standardError = FileHandle.nullDevice
-                try? process.run()
-                process.waitUntilExit()
+                // Waiting must not pump the main run loop and interleave another settings change.
+                let finished = DispatchSemaphore(value: 0)
+                process.terminationHandler = { _ in finished.signal() }
+                do { try process.run() } catch { return }
+                finished.wait()
             })
 
         fileprivate func file(_ name: String) -> URL {
@@ -71,39 +90,103 @@ enum NativeDock {
         (try? String(contentsOf: system.ownerURL, encoding: .utf8)) == pid
     }
 
-    static func hide(_ system: System = .live) {
-        if !isHidden(system) {
-            var backup = Backup(
-                autohide: (system.read("autohide") as? NSNumber)?.boolValue,
-                autohideDelay: (system.read("autohide-delay") as? NSNumber)?.doubleValue
-            )
-            // Our own delay with no backup (it was deleted while hidden) is not what the person had:
-            // restoring goes back to Apple's defaults instead of hiding the Dock for good.
-            if (backup.autohideDelay ?? 0) >= 1000 { backup = Backup(autohide: nil, autohideDelay: nil) }
-            // Without the backup on disk there is no way back: the Apple Dock stays as it is.
-            guard let data = try? JSONEncoder().encode(backup),
+    private static let keys = ["autohide", "autohide-delay", "tilesize", "magnification", "orientation"]
+
+    private static func backup(_ system: System) -> Backup? {
+        guard let data = try? Data(contentsOf: system.backupURL) else { return nil }
+        return try? JSONDecoder().decode(Backup.self, from: data)
+    }
+
+    private static func current(_ system: System) -> Backup {
+        Backup(autohide: (system.read("autohide") as? NSNumber)?.boolValue,
+               autohideDelay: (system.read("autohide-delay") as? NSNumber)?.doubleValue,
+               tilesize: (system.read("tilesize") as? NSNumber)?.doubleValue,
+               magnification: (system.read("magnification") as? NSNumber)?.boolValue,
+               orientation: system.read("orientation") as? String, savedKeys: keys)
+    }
+
+    private static func write(_ value: Any?, key: String, system: System) {
+        guard let value else {
+            system.defaults(["delete", "com.apple.dock", key])
+            return
+        }
+        let type: String
+        let text: String
+        switch key {
+        case "autohide", "magnification":
+            type = "-bool"
+            text = (value as! Bool) ? "true" : "false"
+        case "orientation":
+            type = "-string"
+            text = value as! String
+        default:
+            type = "-float"
+            text = String(value as! Double)
+        }
+        system.defaults(["write", "com.apple.dock", key, type, text])
+    }
+
+    private static func matches(_ expected: Any?, _ actual: Any?, key: String) -> Bool {
+        guard let expected else { return actual == nil }
+        switch key {
+        case "orientation": return expected as? String == actual as? String
+        case "autohide", "magnification":
+            return (expected as? NSNumber)?.boolValue == (actual as? NSNumber)?.boolValue
+        default:
+            // defaults -float stores single precision, even when the original read was a Double.
+            return (expected as? NSNumber)?.floatValue == (actual as? NSNumber)?.floatValue
+        }
+    }
+
+    static func hide(_ system: System = .live, edge: DockEdge? = .bottom) {
+        var saved = backup(system)
+        if saved?.savedKeys == nil {
+            var next = current(system)
+            if let old = saved {
+                next.autohide = old.autohide
+                next.autohideDelay = old.autohideDelay
+            } else if (next.autohideDelay ?? 0) >= 1000 {
+                next = Backup(savedKeys: keys)
+            }
+            // Completing an old backup must succeed before changing any preferences.
+            guard let data = try? JSONEncoder().encode(next),
                   (try? data.write(to: system.backupURL, options: .atomic)) != nil else { return }
+            saved = next
         }
         system.defaults(["write", "com.apple.dock", "autohide", "-bool", "true"])
         system.defaults(["write", "com.apple.dock", "autohide-delay", "-float", "1000"])
+        system.defaults(["write", "com.apple.dock", "tilesize", "-int", "6"])
+        system.defaults(["write", "com.apple.dock", "magnification", "-bool", "false"])
+        write(edge?.rawValue ?? saved?.orientation, key: "orientation", system: system)
         system.run("/usr/bin/killall", ["Dock"])
     }
 
+    /// The previous wanted state prevents a failed restore from repeating during slider drags.
+    static func update(wanted: Bool, previous: Bool?, edge: DockEdge?, system: System = .live) {
+        guard wanted else {
+            if previous != false { restore(system) }
+            return
+        }
+        guard previous == true, let saved = backup(system), saved.savedKeys != nil else {
+            hide(system, edge: edge)
+            return
+        }
+        let target = edge?.rawValue ?? saved.orientation
+        let before = system.read("orientation") as? String
+        if before != target { write(target, key: "orientation", system: system) }
+        let after = system.read("orientation") as? String
+        if (before ?? "bottom") != (after ?? "bottom") {
+            system.run("/usr/bin/killall", ["Dock"])
+        }
+    }
+
     static func restore(_ system: System = .live) {
-        guard let data = try? Data(contentsOf: system.backupURL) else { return }
-        // A damaged backup still says the Dock is hidden: Apple's defaults bring it back.
-        let backup = (try? JSONDecoder().decode(Backup.self, from: data)) ?? Backup(autohide: nil, autohideDelay: nil)
-        if let value = backup.autohide {
-            system.defaults(["write", "com.apple.dock", "autohide", "-bool", value ? "true" : "false"])
-        } else {
-            system.defaults(["delete", "com.apple.dock", "autohide"])
+        guard isHidden(system) else { return }
+        let saved = backup(system) ?? Backup(savedKeys: keys)
+        for key in saved.keys { write(saved.value(key), key: key, system: system) }
+        if saved.keys.allSatisfy({ matches(saved.value($0), system.read($0), key: $0) }) {
+            try? FileManager.default.removeItem(at: system.backupURL)
         }
-        if let value = backup.autohideDelay {
-            system.defaults(["write", "com.apple.dock", "autohide-delay", "-float", String(value)])
-        } else {
-            system.defaults(["delete", "com.apple.dock", "autohide-delay"])
-        }
-        try? FileManager.default.removeItem(at: system.backupURL)
         system.run("/usr/bin/killall", ["Dock"])
     }
 }

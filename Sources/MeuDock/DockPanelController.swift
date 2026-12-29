@@ -1,6 +1,13 @@
 import AppKit
 import SwiftUI
 
+enum DockWindowLevels {
+    static let bar = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+    static let aboveBar = NSWindow.Level(rawValue: bar.rawValue + 1)
+    // Keep covering the system animation at its existing absolute level.
+    static let frozenBackground = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) - 1)
+}
+
 final class DockPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -102,7 +109,7 @@ final class DockPanelController: NSObject {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
+        panel.level = DockWindowLevels.bar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.isMovable = false
         panel.hidesOnDeactivate = false

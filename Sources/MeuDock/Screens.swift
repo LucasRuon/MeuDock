@@ -96,6 +96,16 @@ extension DockSettings {
         if displays[screen.uuid] != prefs { displays[screen.uuid] = prefs }
     }
 
+    var mainDisplayEdge: DockEdge? {
+        mainDisplayEdge(screens: NSScreen.screens.map(\.uuid), shown: dockScreens.map(\.uuid))
+    }
+
+    /// Screen order comes from NSScreen.screens, whose first entry is the main display.
+    func mainDisplayEdge(screens: [String], shown: [String]) -> DockEdge? {
+        guard let main = screens.first, shown.contains(main) else { return nil }
+        return displays[main]?.edge.flatMap(DockEdge.init(rawValue:)) ?? edge
+    }
+
     func edge(for screen: NSScreen) -> DockEdge {
         displays[screen.uuid]?.edge.flatMap(DockEdge.init(rawValue:)) ?? edge
     }
