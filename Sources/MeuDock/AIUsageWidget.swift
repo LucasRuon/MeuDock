@@ -646,20 +646,17 @@ final class AIUsageStore: ObservableObject {
 
     private static func save(_ enabled: [AIProvider]) {
         UserDefaults.standard.set(enabled.map(\.rawValue), forKey: "aiProviders")
-        UserDefaults.standard.set(AIProvider.allCases.map(\.rawValue), forKey: "aiKnownProviders")
     }
 
-    nonisolated static func enabledProviders(saved: [String]?, known: [String]?) -> [AIProvider] {
-        guard let saved else { return AIProvider.allCases }
-        // A provider that didn't exist yet when the choice was saved starts turned on.
-        let known = known ?? ["claude", "codex", "cursor", "copilot"]
-        return AIProvider.allCases.filter { saved.contains($0.rawValue) || !known.contains($0.rawValue) }
+    /// Reading a provider means reading its sign-in on this Mac, so only the ones the person picked.
+    nonisolated static func enabledProviders(saved: [String]?) -> [AIProvider] {
+        AIProvider.allCases.filter { saved?.contains($0.rawValue) == true }
     }
 
     private init() {
         let defaults = UserDefaults.standard
-        enabled = Self.enabledProviders(saved: defaults.stringArray(forKey: "aiProviders"),
-                                        known: defaults.stringArray(forKey: "aiKnownProviders"))
+        enabled = Self.sample ? AIProvider.allCases
+            : Self.enabledProviders(saved: defaults.stringArray(forKey: "aiProviders"))
         let minutes = defaults.integer(forKey: "aiRefreshMinutes")
         interval = Self.intervals.contains(minutes) ? minutes : 5
         alertPercent = defaults.object(forKey: "aiAlertPercent") as? Int ?? 90
@@ -1153,11 +1150,7 @@ struct AIUsagePanel: View {
 
     @ViewBuilder
     private var limits: some View {
-        if store.enabled.isEmpty {
-            Text("No provider enabled. Pick one in Settings, Agents pane.")
-                .dockFont(.callout)
-                .foregroundStyle(.secondary)
-        }
+        if store.enabled.isEmpty { AIProviderChooser() }
         // With many providers the cards go past the screen: then they scroll.
         ViewThatFits(in: .vertical) {
             cards
@@ -1295,6 +1288,29 @@ private struct AIProviderCard: View {
                 let details = [window.detail, window.resetsAt.map { AIFormat.reset($0) }].compactMap { $0 }
                 if !details.isEmpty {
                     Text(details.joined(separator: " · ")).dockFont(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+/// The first use: nothing is read until a provider is picked here or in Settings.
+struct AIProviderChooser: View {
+    @ObservedObject private var store = AIUsageStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Pick what to follow. MeuDock then reads that tool's sign-in on this Mac and asks its service for your limits.")
+                .dockFont(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                      alignment: .leading, spacing: 4) {
+                ForEach(AIProvider.allCases) { provider in
+                    Button { store.setEnabled(provider, true) } label: {
+                        Label(provider.title, systemImage: provider.symbol)
+                    }
+                    .controlSize(.small)
                 }
             }
         }

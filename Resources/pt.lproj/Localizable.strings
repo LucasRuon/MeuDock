@@ -259,7 +259,6 @@
 "Clear history" = "Limpar histórico";
 "Copy something to start the history." = "Copie algo para começar o histórico.";
 "No items found." = "Nenhum item encontrado.";
-"Capture is turned off in Settings." = "A captura está desligada nos Ajustes.";
 "Click to copy, double-click to paste into the front app. Return pastes the first one. Drag a card to drop it into another app." = "Clique para copiar, clique duplo para colar no app da frente. Return cola o primeiro. Arraste um cartão para soltar em outro app.";
 "Copied" = "Copiado";
 "The original file isn't available." = "O arquivo original não está disponível.";
@@ -1224,7 +1223,6 @@
 "Edit Icon" = "Editar Ícone";
 "Add the apps from the Apple Dock" = "Adicionar os apps do Dock da Apple";
 "Save a GitHub token in Settings (GitHub pane) or sign in to the GitHub CLI (gh auth login)." = "Guarde um token do GitHub nos Ajustes (painel GitHub) ou entre no GitHub CLI (gh auth login).";
-"No provider enabled. Pick one in Settings, Agents pane." = "Nenhum provedor ligado. Escolha nos Ajustes, painel Agentes.";
 "Remove from dock" = "Tirar do dock";
 "Size" = "Tamanho";
 "Window previews" = "Prévia das janelas";
@@ -1413,7 +1411,6 @@
 "What you copied last; opens the short list of copies (the whole history also opens with ⌃⌘V)." = "O que você copiou por último; abre a lista curta das cópias (o histórico inteiro também sai pelo atalho ⌃⌘V).";
 "Recent copies" = "Cópias recentes";
 "Nothing copied yet." = "Nada copiado ainda.";
-"The clipboard is turned off in Settings." = "A área de transferência está desligada nos Ajustes.";
 "Open the whole history" = "Abrir o histórico inteiro";
 "Click to copy" = "Clique para copiar";
 "A password field or another app has secure keyboard entry on: the lock would not hold the keys." = "Um campo de senha ou outro app está com a entrada segura de teclado: a trava não seguraria as teclas.";
@@ -1891,3 +1888,12 @@
 "The system accent color" = "A cor de destaque do sistema";
 "Green" = "Verde";
 "Matches the logo" = "Combina com o logo";
+"The clipboard history is off." = "O histórico da área de transferência está desligado.";
+"Turn on the history" = "Ligar o histórico";
+"It keeps what you copy on this Mac." = "Ele guarda neste Mac o que você copia.";
+"What you copied earlier, back again. Off until you turn it on." = "O que você copiou antes, de volta. Desligado até você ligar.";
+"Pick what to follow. MeuDock then reads that tool's sign-in on this Mac and asks its service for your limits." = "Escolha o que acompanhar. O MeuDock então lê o acesso dessa ferramenta neste Mac e consulta os seus limites no serviço dela.";
+"Scroll to the end of the request to allow it." = "Role até o fim do pedido para permitir.";
+"Always allows: %@" = "Passa a permitir sempre: %@";
+"Check for new versions once a day" = "Procurar versões novas uma vez por dia";
+"MeuDock %@ is available" = "O MeuDock %@ está disponível";

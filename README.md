@@ -134,6 +134,44 @@ If the Dock still does not come back, run:
 /Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock
 ```
 
+## Privacy
+
+MeuDock has no account, analytics or server of its own. What it keeps stays on your Mac, and it uses the network only for these:
+
+- **Updates:** once a day it asks GitHub which release is the latest. Turn it off in Settings › About.
+- **Weather** asks Open-Meteo about the city you chose, and **lyrics** sends the artist and title of what is playing to LRCLIB.
+- **Links** fetches icons from the sites you save, and **GitHub** widgets ask GitHub with your sign-in.
+- **AI usage** reads nothing until you pick a provider. For each one you pick, it reads the sign-in that tool keeps on this Mac (Keychain or its files) and asks that service for your limits: Anthropic, ChatGPT, Cursor, GitHub, Grok, Cline, Z.ai, OpenCode or Antigravity.
+- **Your own widgets** can use the network after you allow them.
+
+The clipboard history is off until you turn it on. It is stored on your Mac, without encryption of its own, and skips what password managers mark as confidential.
+
+## Updates and uninstall
+
+To update, run the Terminal command of [Installation](#installation) again, or replace the app with the one in the latest `.dmg`.
+
+To uninstall:
+
+1. Disconnect your AI agents in Settings, so that their hooks are removed.
+2. Turn off opening at login, and remove the `meudock` command if you installed it.
+3. Quit with **Quit and return to Apple's Dock**.
+4. Delete `/Applications/MeuDock.app`.
+5. To remove your data too, run:
+
+```bash
+rm -rf ~/Library/Application\ Support/MeuDock
+defaults delete com.lucasruon.MeuDock
+tccutil reset All com.lucasruon.MeuDock
+```
+
+If the app is already gone and Apple's Dock is still hidden, this brings back Apple's default settings for it:
+
+```bash
+defaults delete com.apple.dock autohide-delay
+defaults delete com.apple.dock autohide
+killall Dock
+```
+
 ## Build and test
 
 Run these from the root of the source. The unit tests build the app. The Python checks need only the standard library, except `site_test.py`, which needs Playwright for Python with Chromium.

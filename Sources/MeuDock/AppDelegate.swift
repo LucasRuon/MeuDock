@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         rebuildPanels()
         DesktopSnow.shared.start()
         setupStatusItem()
+        MainActor.assumeIsolated { watchUpdates() }
         if !OnboardingWindow.isCompleted { OnboardingWindow.shared.show() }
 
         settings.objectWillChange
@@ -690,6 +691,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     // MARK: Menu bar
+
+    /// A new version shows at the top of the menu bar menu, and only then.
+    @MainActor private func watchUpdates() {
+        let item = ClosureMenuItem("") { NSWorkspace.shared.open(UpdateCheck.page) }
+        item.isHidden = true
+        statusItem?.menu?.insertItem(item, at: 0)
+        UpdateCheck.shared.$newer.sink { version in
+            item.title = version.map { String(localized: "MeuDock \($0) is available") } ?? ""
+            item.isHidden = version == nil
+        }.store(in: &cancellables)
+        UpdateCheck.shared.start()
+    }
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

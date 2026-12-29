@@ -319,6 +319,8 @@ struct WorkspaceAppsSection: View {
 }
 
 struct AboutSettingsSection: View {
+    @ObservedObject private var updates = UpdateCheck.shared
+
     static func about(bundle: Bundle = .main) -> String {
         String(localized: "An independent project inspired by dock apps for macOS, not affiliated with any of them. Uses SwiftTerm (MIT), mediaremote-adapter (BSD-3), code adapted from Voulum (MIT) and OFL fonts; their licenses ship inside the app.", bundle: bundle)
     }
@@ -327,6 +329,10 @@ struct AboutSettingsSection: View {
         Section {
             LabeledContent("Version") {
                 Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+            }
+            Toggle("Check for new versions once a day", isOn: $updates.enabled)
+            if let version = updates.newer {
+                Link("MeuDock \(version) is available", destination: UpdateCheck.page)
             }
             Text(verbatim: Self.about())
                 .font(.callout)

@@ -134,6 +134,44 @@ Se ainda assim o Dock não voltar, rode:
 /Applications/MeuDock.app/Contents/MacOS/MeuDock --restore-native-dock
 ```
 
+## Privacidade
+
+O MeuDock não tem conta, métricas nem servidor próprio. O que ele guarda fica no seu Mac, e a rede é usada só para o seguinte:
+
+- **Atualizações:** uma vez por dia ele pergunta ao GitHub qual é a versão mais recente. Você pode desligar em Ajustes › Sobre.
+- O **clima** consulta o Open-Meteo sobre a cidade que você escolheu, e as **letras** enviam ao LRCLIB o artista e o título da música que está tocando.
+- O widget **Links** busca os ícones nos sites que você salva, e os widgets do **GitHub** consultam o GitHub com o seu acesso.
+- O **uso de IA** não lê nada até você escolher um provedor. Para cada um que você escolher, ele lê o acesso que a ferramenta guarda neste Mac (Chaves ou arquivos dela) e consulta o limite no serviço: Anthropic, ChatGPT, Cursor, GitHub, Grok, Cline, Z.ai, OpenCode ou Antigravity.
+- **Os seus widgets** podem usar a rede depois que você autorizar.
+
+O histórico da área de transferência vem desligado até você ligar. Ele fica no seu Mac, sem criptografia própria, e ignora o que os gerenciadores de senhas marcam como sigiloso.
+
+## Atualizar e desinstalar
+
+Para atualizar, rode de novo o comando do Terminal da [Instalação](#instalação), ou troque o app pelo do `.dmg` mais recente.
+
+Para desinstalar:
+
+1. Desconecte os seus agentes de IA nos Ajustes, para que os hooks deles sejam removidos.
+2. Desligue a abertura no login e remova o comando `meudock`, se você o instalou.
+3. Saia em **Sair e voltar ao Dock da Apple**.
+4. Apague o `/Applications/MeuDock.app`.
+5. Para apagar também os seus dados, rode:
+
+```bash
+rm -rf ~/Library/Application\ Support/MeuDock
+defaults delete com.lucasruon.MeuDock
+tccutil reset All com.lucasruon.MeuDock
+```
+
+Se o app já foi apagado e o Dock da Apple continua escondido, isto devolve a ele os ajustes padrão da Apple:
+
+```bash
+defaults delete com.apple.dock autohide-delay
+defaults delete com.apple.dock autohide
+killall Dock
+```
+
 ## Compilar e testar
 
 Rode os comandos na raiz do código. Os testes unitários compilam o app. As verificações em Python só precisam da biblioteca padrão, menos o `site_test.py`, que precisa do Playwright para Python com o Chromium.

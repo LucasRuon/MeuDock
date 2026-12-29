@@ -98,10 +98,11 @@ struct ClipboardQuickPanel: View {
             .padding(.bottom, 4)
             let items = Array(store.items.filter(store.isAvailable).prefix(Self.limit))
             if items.isEmpty {
-                Text(settings.enabled ? "Nothing copied yet." : "The clipboard is turned off in Settings.")
+                Text(settings.enabled ? "Nothing copied yet." : "The clipboard history is off.")
                     .dockFont(.callout)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
+                if !settings.enabled { ClipboardTurnOnButton() }
             }
             ForEach(items) { item in
                 QuickCopyRow(item: item) {
@@ -463,7 +464,8 @@ struct ClipboardPanel: View {
                 Text(store.items.isEmpty ? "Copy something to start the history." : "No items found.")
                     .foregroundStyle(.secondary)
                 if store.items.isEmpty && !settings.enabled {
-                    Text("Capture is turned off in Settings.").dockFont(.caption).foregroundStyle(.orange)
+                    Text("The clipboard history is off.").dockFont(.caption).foregroundStyle(.orange)
+                    ClipboardTurnOnButton()
                 }
             }
             .frame(maxWidth: .infinity)
@@ -649,6 +651,17 @@ struct ClipCard: View {
         Button("Save to Downloads") { store.saveToDownloads(item) }
         Divider()
         Button("Delete", role: .destructive) { store.remove(item) }
+    }
+}
+
+/// The history starts off: copies can hold passwords and keys, so the person turns it on.
+struct ClipboardTurnOnButton: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            Button("Turn on the history") { ClipboardSettings.shared.enabled = true }
+                .controlSize(.small)
+            Text("It keeps what you copy on this Mac.").dockFont(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 

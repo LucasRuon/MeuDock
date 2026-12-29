@@ -64,11 +64,21 @@ private let restart = ["killall", "Dock"]
         #expect(dock.commands.isEmpty)
     }
 
-    @Test func unreadableBackupChangesNothing() {
+    @Test func unreadableBackupBringsBackAppleDefaults() {
         let dock = FakeDock()
         dock.folder.write(["{"], to: "native-dock-backup.json")
         NativeDock.restore(dock.system)
-        #expect(dock.commands.isEmpty)
+        #expect(dock.commands == [["defaults", "delete", "com.apple.dock", "autohide"],
+                                  ["defaults", "delete", "com.apple.dock", "autohide-delay"], restart])
+        #expect(!NativeDock.isHidden(dock.system))
+    }
+
+    @Test func ourOwnDelayIsNotSavedAsThePrevious() {
+        let dock = FakeDock(["autohide": true, "autohide-delay": 1000.0])
+        NativeDock.hide(dock.system)
+        dock.commands = []
+        NativeDock.restore(dock.system)
+        #expect(dock.commands.first == ["defaults", "delete", "com.apple.dock", "autohide"])
     }
 
     @Test func doesNotHideWhenTheBackupCannotBeSaved() {

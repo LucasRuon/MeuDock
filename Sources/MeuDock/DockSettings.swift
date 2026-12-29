@@ -54,6 +54,21 @@ final class DockSettings: ObservableObject {
         store.set(1, forKey: "factoryVersion")
     }
 
+    /// The clipboard history and the AI usage providers used to start on. Who already has one of those
+    /// widgets in the dock keeps it on; everybody else chooses.
+    static func settlePrivacyDefaults(_ store: UserDefaults, saved: [String: Any]) {
+        guard saved["privacyVersion"] == nil else { return }
+        let widgets = saved["dockWidgets"] as? [String] ?? []
+        func has(_ names: String...) -> Bool {
+            widgets.contains { widget in names.contains { widget == $0 || widget.hasPrefix($0 + ".") || widget.hasPrefix($0 + "#") } }
+        }
+        if saved["clipEnabled"] == nil, has("clipboard") { store.set(true, forKey: "clipEnabled") }
+        if saved["aiProviders"] == nil, has("aiUsage", "agents") {
+            store.set(AIProvider.allCases.map(\.rawValue), forKey: "aiProviders")
+        }
+        store.set(1, forKey: "privacyVersion")
+    }
+
     /// Clear glass and Frosted were finishes of Glass and became themes (F13): what is stored is
     /// translated and written again. With no stored finish there is nothing to migrate.
     private static func migrateGlass(_ store: UserDefaults, saved: [String: Any]) {
@@ -155,6 +170,7 @@ final class DockSettings: ObservableObject {
         // Only what is stored: command line arguments and registered defaults don't count.
         let saved = store.persistentDomain(forName: domain) ?? [:]
         Self.settleFactoryDefaults(store, saved: saved)
+        Self.settlePrivacyDefaults(store, saved: saved)
         Self.migrateGlass(store, saved: saved)
         store.register(defaults: [
             "theme": DockTheme.glass.rawValue,
